@@ -1,0 +1,19 @@
+# build output
+target/
+node_modules/
+dist/
+*.log
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+
+# test output
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
+# os
+.DS_Store
