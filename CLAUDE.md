@@ -33,8 +33,11 @@ KNOCK is for refusing bad money, never for hiding it. No mixing, no hiding sende
 Mainnet, real money, real stolen-money data, police/exchange partnerships, legal promises, mixers, privacy coins, escrow judges, ratings, token, AI scoring, bank connections, XLM support, mobile app.
 
 ## Current gate
-See `docs/STATUS.md`. Gates 0, 1 and 2 are passed locally (see `docs/EVIDENCE.md`).
-Gate 3 (testnet) needs the owner's explicit yes before the first deployment.
+See `docs/STATUS.md` for the live board and `docs/EVIDENCE.md` for every command and link.
+- Gates 0, 1, 2: passed locally.
+- Gate 3 (testnet): WORKS ON TESTNET. The owner said yes to the first deployment; later redeploys used the same throwaway keys.
+- Gates 4, 5, 6: WORKS ON TESTNET in Playwright (`npm run test:e2e`, 6 tests passed). Owner phone/iPad test is still pending (not a real-device confirmation). Freighter wallet path is WRITTEN, not exercised end-to-end.
+- Release: README, `docs/SUBMISSION.md`, `docs/VIDEO.md` in progress. Creating/publishing a repo, putting a site online, uploading a video and submitting each still need the owner's clear yes (one yes = one action). The owner submits the form themselves.
 
 ## Working loop
 1. One sentence: what will be true when this is finished.

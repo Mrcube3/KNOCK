@@ -2,6 +2,18 @@
 
 Newest first. One line each: what, why.
 
+## App and tests
+
+- **Vanilla TypeScript + Vite, no React.** Why: seven small pages with plain DOM helpers; fewer moving parts and a smaller bundle. No router library: a tiny hash router keeps deal data in the URL fragment.
+- **All Stellar SDK and RPC work lives in the local Node server (`app/server/server.mjs`).** The browser only calls `/api/*` and, for the Freighter path, asks the extension to sign via `@stellar/freighter-api`. Why: no secret key can reach the browser bundle, input checks live in one place, and pages stay simple.
+- **Deal text and its secret travel only after `#` and stay in the browser.** Pages use hash routes (`#/pay/<pocket>?deal=…`, `#/door/…`, `#/proof/…`); the server only receives public addresses, hashes and amounts. Why: fragments are not sent to servers or written in server logs.
+- **Contract refusals are real simulation answers.** `/api/tx/prepare` and the server-signed actions simulate first; a refusal returns `{ ok:false, refused:true, sent:false, error }`, no transaction is sent and no hash exists. Pages show "Refused by the contract (simulation only — nothing was sent)" with no tx link. Why: honest failures, no fake links.
+- **Throwaway test accounts are signed by the local server and labelled on screen.** Used by the "use a throwaway test account" buttons and the judge page. They are testnet-only keys from `.env`; the contract rules still apply to them. The server binds to `127.0.0.1` by default.
+- **Pockets are listed newest first.** The factory appends each new pocket to its list, so the server's `/api/pockets?newest=1` reads the factory pages from the end. Spend page walks back up to 5 pages to find accepted pockets with money left. Why: the owner sees the newest payment first without one endless list.
+- **Playwright test-harness endpoints (`/api/test/keeper-confirm`, `/api/test/flag`, `/api/test/unflag`)** keep the made-up test list in a known state before tests. They accept only our own throwaway test accounts and sign only with the throwaway keeper keys; they are not linked from any page.
+- **Playwright uses the full Chromium build (`channel: 'chromium'`), one worker, zero retries.** Every action is a real testnet transaction; tests must not race each other or hide flakes behind retries.
+- **`scripts/test-logic.mjs` runs the browser TypeScript directly with Node 26's built-in type stripping** (`app/src/deal.ts` imports `./sha256.ts`), so no extra test runner or build step is needed to check the browser hash against Node's `crypto`.
+
 ## Contracts
 
 - **One pocket contract per deal, owned by the factory's deployment.** Pocket address = hash(factory address, sha256("knock_pocket" + owner + salt)). Why: each payment gets its own address; only the owner's authorization can create at that address, so nobody can take it first; `address_for` predicts it.

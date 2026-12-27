@@ -2,6 +2,8 @@
 
 Format: claim — status — command or link — date.
 
+All dates are 2026-12-27 (Lagos time) unless stated. Nothing here is mainnet. Every network link is **Stellar testnet** (`https://stellar.expert/explorer/testnet/...` and `https://horizon-testnet.stellar.org/...`).
+
 ## Tools (verified 2026-12-27)
 
 | Tool | Real value from this session | Command |
@@ -13,13 +15,12 @@ Format: claim — status — command or link — date.
 | `soroban-sdk` | `30.1.0` (latest on crates.io) | `cargo search soroban-sdk --limit 1`, `Cargo.lock` |
 | Node.js | `v26.15.1` (downloaded from nodejs.org; Node 22.12+ required) | `node --version` |
 | npm | `11.21.3` | `npm --version` |
-| `@stellar/stellar-sdk` | `17.5.0` | `npm view @stellar/stellar-sdk version` |
+| `@stellar/stellar-sdk` | `17.5.0` | `node -e "console.log(require('./node_modules/@stellar/stellar-sdk/package.json').version)"` |
 | `typescript` | `7.1.2` | `npm view typescript version` |
 | `vite` | `8.4.6` | `npm view vite version` |
-| `@playwright/test` | `1.66.1` | `npm view @playwright/test version` |
-| `@creit.tech/stellar-wallets-kit` | `2.8.0` | `npm view @creit.tech/stellar-wallets-kit version` |
-| `@stellar/freighter-api` | `6.0.2` | `npm view @stellar/freighter-api version` |
-| `react` | `19.3.1` | `npm view react version` |
+| `@playwright/test` | `1.66.1` | `npx playwright --version` |
+| `@stellar/freighter-api` | `6.0.2` | `node_modules/@stellar/freighter-api/package.json` |
+| Chromium for Playwright | `chromium-1260` installed under `~/Library/Caches/ms-playwright` | `npx playwright install chromium` |
 | Network | registry.npmjs.org 200, soroban-testnet.stellar.org 405 (reachable, GET on root not allowed), friendbot 400 (reachable, missing params), github.com 200 | `curl -sS -m 10 -o /dev/null -w "%{http_code}" <url>` |
 
 Note: Homebrew could not install Node (`/usr/local/var/homebrew` permission denied). Node was installed from the official nodejs.org tarball into `~/.local/node-v26.15.1-darwin-x64` and symlinked into `~/.local/bin`. That folder is outside the project; nothing else there was changed.
@@ -33,6 +34,7 @@ Note: Homebrew could not install Node (`/usr/local/var/homebrew` permission deni
 
 ## SDK / API evidence (files read before first use)
 
+Contracts were built from these SDK sources:
 - `~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/soroban-sdk-30.1.0/src/deploy.rs` lines 244–260 (`with_current_contract`), 502 (`deployed_address`), 539 (`deploy_v2`, deprecated), 583 (`deploy_contract(ContractExecutable, args)`).
 - `.../soroban-sdk-30.1.0/src/lib.rs` / `deploy.rs` line 221: `ContractExecutable::Wasm(BytesN<32>)` is the fixed-code-hash executable; `ExternalRef` is the shared changeable one (not used).
 - `.../soroban-sdk-30.1.0/src/storage.rs` lines 414, 430, 529, 635 (`extend_ttl`), 720–750 (testutils `get_ttl`).
@@ -41,6 +43,12 @@ Note: Homebrew could not install Node (`/usr/local/var/homebrew` permission deni
 - `.../soroban-sdk-30.1.0/src/env.rs` lines 1270 (`register_stellar_asset_contract_v2`), 1398–1470 (`set_auths`, `mock_auths`), 1544 (`mock_all_auths`), 1896 (`as_contract`).
 - `.../soroban-sdk-30.1.0/build.rs`: wasm builds require `STELLAR_CLI_VERSION` 30+; hence builds go through `stellar contract build`.
 - Build script output: `stellar contract build` shakes the contract spec before writing the wasm.
+
+App and test tools were used from installed packages (versions above):
+- `node_modules/@stellar/stellar-sdk` 17.5.0: `Contract`, `TransactionBuilder`, `rpc.Server` (`getHealth`, `getAccount`, `simulateTransaction`, `sendTransaction`, `getTransaction`, `getLedgerEntries`), `Operation.createStellarAssetContract` with `asset.toXdrObject()`, `scValToNative`, `Address.fromScAddress`, `TransactionBuilder.fromXDR`, `authorizeEntry`; `StrKey.isValidEd25519PublicKey` / `isValidContract`.
+- `node_modules/@stellar/freighter-api/build/@stellar/freighter-api/src/index.d.ts`: `requestAccess()` returns `Promise<{ address, error? }>`; `signTransaction(transactionXdr, opts?: { networkPassphrase, address?, ... })` returns `Promise<{ signedTxXdr, signerAddress, error? }>`. The d.ts notes `signAuthEntry` is deprecated; it is not used.
+- `node_modules/playwright/types/test.d.ts`: `TestConfigWebServer` (`command`, `cwd`, `url`, `reuseExistingServer`, `timeout`), `use.channel`.
+- Toran (SDF) Stellar Asset Contract address helper: the test dollar SAC id is computed from `(asset code, issuer)` and deployed with `Operation.createStellarAssetContract`; the deploy script prints the id and `deployments/testnet.json` stores it (`CDQVBPBI…BS4AG`).
 
 ## Contract tests (Gates 1 and 2)
 
@@ -51,21 +59,160 @@ Command: `cd contracts && cargo fmt --all -- --check && cargo clippy --all-targe
   `attack_flagged_buyer_is_refused_unless_owner_accepts_anyway`, `attack_owner_cannot_spend_waiting_money`, `attack_strangers_cannot_open_pay_return_or_back`, `attack_sender_cannot_take_money_back_after_acceptance`, `attack_deal_changed_after_money_knocked`, `attack_wrong_price_and_wrong_coin`, `attack_second_buyer_and_second_payment_are_refused`, `attack_acceptance_repeated_for_a_newer_date_is_refused`, `attack_old_list_is_refused_even_when_accepting_anyway`, `attack_broken_or_strange_list_is_refused`, `attack_one_keeper_alone_cannot_change_the_list`, `attack_warning_expires_by_itself`, `attack_keepers_cannot_move_money_open_or_change_notes`, `attack_buyer_flagged_later_stops_only_that_pocket`, `attack_money_pushed_around_the_door_is_never_the_buyers_payment`, `attack_extra_money_added_is_shown_unknown_and_never_spent`, `attack_unknown_money_cannot_be_accepted_while_waiting_or_after_acceptance`, `attack_call_back_in_during_transfer_fails`, `attack_one_pocket_frozen_by_the_coin_issuer_another_still_pays`, `attack_coin_issuer_takes_back_from_a_waiting_pocket`, `attack_coin_issuer_takes_back_from_an_accepted_pocket`, `honest_pay_accept_spend_part_spend_rest`, `honest_pay_then_refuse_returns_money_only_to_buyer`, `honest_buyer_changes_mind_before_acceptance`, `honest_deal_expires_after_last_day`, `amount_edges_are_refused`, `constructor_refuses_zero_price`, `storage_lifetime_is_extended_and_persistent`, `no_upgrade_or_admin_function_exists`, `random_actions_keep_the_books_balanced`.
   Random test: 60 rounds × 60 actions = 3,600 random actions by owner, three possible buyers, thief, three keepers, issuer and the clock. After every action it checks tracked balances (including burned clawbacks), `real == recorded + unknown - taken_back`, only allowed state changes, and that no accepted note ever changes.
 - **TESTED LOCALLY** `knock_factory`: 8 passed, 0 failed. Tests deploy the real pocket wasm from `contracts/knock_factory/fixtures/knock_pocket.wasm`: `create_deploys_a_real_pocket_at_a_known_address`, `every_payment_gets_its_own_address`, `attack_factory_address_cannot_be_taken_first`, `owner_must_approve_creation`, `bad_inputs_are_refused_and_deploy_nothing`, `pockets_are_listed_with_pages`, `factory_has_no_upgrade_function`, `pocket_from_factory_refuses_second_payment_and_keeps_its_rules`.
+- Re-run at the end of the build session (after all app work, contracts untouched): see "Final re-checks" below.
 
 ## WASM builds
 
 Command: `./scripts/build-contracts.sh` (runs `stellar contract build` and refreshes the pocket fixture) — 2026-12-27.
 
-| Contract | Size | SHA-256 of wasm file | Exported functions |
-|---|---|---|---|
-| `knock_pocket` | 15,261 bytes | `cd882e5624838932bd85854be0f0bc917458de1f2c78c29a379b33de144767da` | see `stellar contract info interface --wasm contracts/target/wasm32v1-none/release/knock_pocket.wasm` |
-| `knock_list` | 4,931 bytes | `9358947ec160e50c95cf0ec92d09685029184ddd71980ba40e92cad3138420c9` | see interface command |
-| `knock_factory` | 4,138 bytes | `7b4c53d0b7baf632226c51e7da154a5831acbe594b17cc9c296ee3026a461830` | built output: `__constructor, address_for, create, list, pocket_count, pockets, wasm_hash` |
+| Contract | Size | SHA-256 of wasm file |
+|---|---|---|
+| `knock_pocket` | 15,261 bytes | `cd882e5624838932bd85854be0f0bc917458de1f2c78c29a379b33de144767da` |
+| `knock_list` | 4,931 bytes | `9358947ec160e50c95cf0ec92d09685029184ddd71980ba40e92cad3138420c9` |
+| `knock_factory` | 4,138 bytes | `7b4c53d0b7baf632226c51e7da154a5831acbe594b17cc9c296ee3026a461830` |
 
-## Testnet (Gate 3)
+## Testnet (Gate 3) — WORKS ON TESTNET
 
-Nothing deployed yet. **BLOCKED**: rule 14, waiting for the owner's clear yes.
+The owner said yes to the first testnet deployment. Redeploys used the same throwaway keys (rule 14). Everything below is from the latest deploy, recorded in `deployments/testnet.json` (`generatedAt: 2026-12-27T18:01:25.391Z`).
 
-## Pages and browser tests (Gates 4–6)
+### Contracts (Stellar testnet)
 
-PLANNED. Not written yet.
+| Thing | Contract ID | Explorer |
+|---|---|---|
+| Test list `knock_list` | `CACGYQUL2KCF2PLE7NLUCPDIZDRMYVIOENATG4BXFZ7QGQ3RL36VOX6K` | https://stellar.expert/explorer/testnet/contract/CACGYQUL2KCF2PLE7NLUCPDIZDRMYVIOENATG4BXFZ7QGQ3RL36VOX6K |
+| Factory `knock_factory` | `CDBCTFW4JFRRFNTVABBZOGKOUKUFXATK3XEAY2SAGNYOLCHL3TUXF6VO` | https://stellar.expert/explorer/testnet/contract/CDBCTFW4JFRRFNTVABBZOGKOUKUFXATK3XEAY2SAGNYOLCHL3TUXF6VO |
+| Test dollar SAC (`KNOCKUSD`, 7 decimals, issuer `GB35GFURRLUV7SCSBB2KES2ZUAOXT3KVYQ47CJ22UV3TARRBVOOFAZMT`) | `CDQVBPBIHLB5RAAXBTPXHI3EITM2ZAIHSBSNBIBD4WK5AIBZTQRBS4AG` | https://stellar.expert/explorer/testnet/contract/CDQVBPBIHLB5RAAXBTPXHI3EITM2ZAIHSBSNBIBD4WK5AIBZTQRBS4AG |
+
+WASM hashes uploaded on-chain match the local builds: pocket `cd882e56…767da`, list `9358947e…420c9`, factory `7b4c53d0…61830`.
+
+Deploy transactions (Horizon testnet returned `successful: true` for each):
+- Upload pocket wasm: `88d38d6037a0c5e897246cb6e48cc211d9d0347f14aed0871b5462b6a63d2d77`
+- Upload list wasm: `2caebe4d9c7e1e096983b258003a848f4aa51735a7dbd8284fdb248b5a66139a`
+- Upload factory wasm: `7ffaf36d43653a7d6110caaefbb7b2b27af7c4aa3c8135e543f4931e53fc4e1d`
+- Deploy list: `cfc1bab2a1920f7960e96fc9ecf0d9691bc1a63fdff41bbfac030cc928d2d05e`
+- Deploy factory: `8067efda07f6c89f46d19591dadb87297b40f4f2a95e92689b742b7c095ee770`
+
+### Accepted flow (deal 1: "one used bicycle", price 25 test dollars) — WORKS ON TESTNET
+
+Pocket `CC5LY4T3YKEJN4JS6KVAO5M36U6YU3I7MJOZXAMDUFMGN7YOV2S2PP6K` (deal fingerprint `a4c9162d1da78d456f155396a3e487e7e77bd3d708d0e293a9dddf835ca35b8c`).
+
+| Step | Transaction |
+|---|---|
+| Create pocket | https://stellar.expert/explorer/testnet/tx/bc17f6156d30e60c0c92f3137abeb0a57a6f9356ced353f340831091fbd8aa01 |
+| Buyer 1 knocks (pays 25) | https://stellar.expert/explorer/testnet/tx/49ae4e1d506a27512ae40fed8588cb0120981b620fd8515f3c60eac210a06875 |
+| Owner accepts (writes dated note) | https://stellar.expert/explorer/testnet/tx/147ad57f4dd86afc6dafb61b3321c4a8a1aeeeda12148aca387e2588fbc614b7 |
+| Owner spends 10 to test merchant | https://stellar.expert/explorer/testnet/tx/4dca3a3c6674e31eaba50eacea9a1d893c7d1dfb1e00a8813b7893a8e05ae499 |
+
+After this flow the deploy script read back: state Accepted, 15 test dollars left recorded for the buyer, 10 spent, merchant received 20 test dollars in total across the two pays of the deploy run.
+
+### Refused flow (deal 3: flagged thief) — WORKS ON TESTNET, plain accept refused by simulation
+
+Pocket `CAJFOICFYILRFL237QEH4BLM7JU4DE7HXDWCVYY23372RYBEXPPZB6GK` (fingerprint `df4bdbf02ca34192e693dff2ab37cf19562d27be051a439ee229e2d9346a613b`).
+
+| Step | Transaction / result |
+|---|---|
+| Two keepers flag the test thief | https://stellar.expert/explorer/testnet/tx/09378d8debc1559c3053dddb405e8baf672943bd0ccd0fe5b2ab7741828ff81e |
+| Create pocket | https://stellar.expert/explorer/testnet/tx/897d1c3a96f21a5b7fb489b2cc592bd8e3e9b74436c438b0f7f3b5c343e7efe3 |
+| Flagged thief knocks (25; money waits at the door) | https://stellar.expert/explorer/testnet/tx/6cae1a28f233565f6100322ed467a0a77b37335b54efb50768342c2e81e33d0b |
+| Owner tries a plain accept | **Refused by simulation only: `Flagged (pocket contract error 4)` — no transaction was sent, no hash exists** |
+| Owner refuses (`back`); 25 returns to the thief, no note | https://stellar.expert/explorer/testnet/tx/e4f1f6141bb00a48dbc0118e5c4cc6a12a16dc49bb2da2c02c0b0f0299660c94 |
+
+Read back after the flow: state Returned, real balance 0, recorded left 0, note `null`.
+
+### Flagged-later flow — WORKS ON TESTNET
+
+Buyer 1 is flagged after pocket 1 was accepted:
+- Two keepers flag buyer 1: https://stellar.expert/explorer/testnet/tx/f21c778d75644ffef64b73c4cc846758579497a935f9064fb50eefb454fd5433
+- Owner tries to spend 1 from pocket 1: **Refused by simulation only: `Flagged (pocket contract error 4)` — no transaction, no hash**. The note of pocket 1 was compared before and after flagging and was identical (the deploy script throws if it differs; `deployments/testnet.json` stores no changed-note flag — see the script's `expect` checks in `scripts/deploy.mjs`).
+- Owner returns the remaining 15 of pocket 1 to buyer 1 (works while flagged; note unchanged): https://stellar.expert/explorer/testnet/tx/beb8f3ac649934e76d2420d74dfbfeca4f8848a8be5a99496c84e0726e959a60
+
+Pocket 2 (deal 2: "two hours of tutoring", separate buyer 2) kept working at the same time:
+- Pocket `CCG2UHP33EOWLYLAH7ZADOUZ4IYI5I4ULHULW6GRAJQTSDQQ5OKRQ7MA` (fingerprint `452bcb28ec68a5e6ef28f36c0aeef111d00fe632c0021077c11154644763cea0`)
+- Create: https://stellar.expert/explorer/testnet/tx/65be33e2747f4ecc778592b2ee2db6d104b0cd9af601cf23face8d84f2bb1d29
+- Buyer 2 knocks: https://stellar.expert/explorer/testnet/tx/c4d470f4b9744ce39b4365a8775cd1b63d6d8dabf24599a620ab063f54dbc725
+- Owner accepts: https://stellar.expert/explorer/testnet/tx/c9be58aa7976916def942cb2fa729bfd7198ef669636ca1930f14dc5752b6298
+- Owner spends 10 to test merchant: https://stellar.expert/explorer/testnet/tx/8f15adf3ac56f6afa545712951968f444d47c2e79b92dd80881fdd08bdeed1aa
+
+### Link check
+
+Command (Python, Horizon testnet `GET /transactions/<hash>` for every 64-hex transaction hash in `deployments/testnet.json`) — 2026-12-27. Result: all 19 transaction hashes in `deployments/testnet.json` were found on Horizon testnet with `successful: true` (ledgers 6474139–6474165). Values that are WASM hashes, deal fingerprints or deal secrets are not transactions and correctly return 404 on Horizon.
+
+### What one pocket costs on testnet (real numbers from Horizon)
+
+`fee_charged` in stroops (1 XLM = 10,000,000 stroops) from Horizon testnet for the recorded transactions:
+
+| Action | `fee_charged` (stroops) | XLM |
+|---|---|---|
+| Deploy list contract | 519,502 | 0.0519502 |
+| Deploy factory contract | 319,915 | 0.0319915 |
+| **Create one pocket** (includes new contract + storage) | 1,409,658 | 0.1409658 |
+| Buyer knocks | 161,221 | 0.0161221 |
+| Owner accepts | 492,159 | 0.0492159 |
+| Owner spends | 9,183 | 0.0009183 |
+| Owner refuses (`back`) | 8,334 | 0.0008334 |
+
+Test XLM came from Friendbot and has no real value. Storage rent is part of the `create` fee and of the contract's storage writes; TTL is extended on every write (about 30 days threshold, 90 days target).
+
+## App and browser tests (Gates 4–6)
+
+### Build and logic checks — TESTED LOCALLY
+
+Command: `npm run build` — 2026-12-27. Output:
+```
+> tsc --noEmit -p app && vite build app
+vite v8.4.6 building client environment for production...
+✓ 21 modules transformed.
+app/dist/index.html                   0.72 kB │ gzip:  0.41 kB
+app/dist/assets/index-CcnNTwNn.css   11.29 kB │ gzip:  3.07 kB
+app/dist/assets/index-C0wJ0045.js   111.52 kB │ gzip: 31.87 kB
+✓ built in 86ms
+```
+
+Command: `npm run test:logic` — 2026-12-27. Output: `ok 1` … `ok 14`, `14 checks passed.` It checks the browser SHA-256 (`app/src/sha256.ts`) against `node:crypto` (block boundaries, unicode, 200 random inputs), the browser fingerprint and link encoding (`app/src/deal.ts`) against the server copy (`scripts/lib/deal.mjs`), tamper detection, damaged-fragment rejection, and re-hashes the deals recorded in `deployments/testnet.json` to the fingerprints fixed on testnet.
+
+### Playwright end-to-end — WORKS ON TESTNET
+
+Command: `npm run test:e2e` (server on `http://127.0.0.1:8787`, Chromium 1260, one worker, real Stellar testnet) — 2026-12-27. Output:
+```
+Running 6 tests using 1 worker
+  ✓  1 app/tests/buyer-owner.spec.ts:11:3 › Buyer and owner finish a deal using only the pages (Stellar testnet) › new deal → buyer 1 pays → owner accepts → pockets → spend 10 → return the rest → proof (59.8s)
+  ✓  2 app/tests/buyer-owner.spec.ts:107:3 › … › owner refuses a waiting payment: the money goes back to buyer 2 and no note is written (31.4s)
+  ✓  3 app/tests/buyer-owner.spec.ts:128:3 › … › flagged buyer: plain Accept is refused (simulation only); Accept anyway needs a second step and writes a warned note (29.1s)
+  ✓  4 app/tests/buyer-owner.spec.ts:175:3 › … › a tampered deal link is refused on the buyer page and fails the proof check (13.0s)
+  ✓  5 app/tests/buyer-owner.spec.ts:210:3 › … › new deal form refuses a zero price without sending anything (892ms)
+  ✓  6 app/tests/judge.spec.ts:7:3 › Judge page — try to break it, in order › the six steps run on testnet and show honest refusals and notes (1.6m)
+
+  6 passed (4.0m)
+```
+
+What those tests really did on testnet (throwaway test accounts signed by the local server; the test list is made-up):
+1. New deal page → pocket created; buyer page shows the deal and the fingerprint check; buyer 1 pays; money waits at the door; owner page shows "not on this list at this time"; owner accepts; note shows from buyer 1, 25.00 test dollars, warning shown: no, accepted anyway: no; Pockets page lists the payment; Spend page pays 10 of 25 to the test merchant and shows 15.00 left; an attempt to spend 99 is refused by the form before any network call; owner returns the remaining 15 via the second-step confirm, pocket becomes returned and the note is unchanged; proof page shows deal matches, note, and Horizon testnet finds the transaction and says it succeeded; pasting the accept tx hash into the proof page check also succeeds.
+2. Owner refuses a waiting payment from buyer 2 → money returned to buyer 2, no note written; buyer page shows the pocket closed.
+3. Flagged buyer (thief) pays → plain Accept is refused by simulation (`Flagged (pocket contract error 4)`, no green result, no tx link, no note, still waiting); "Accept anyway" needs a second step, Cancel writes nothing; confirming writes a note with "Warning shown at accept: yes — buyer was on the test list" and "Owner accepted anyway: yes — accepted while flagged".
+4. A tampered deal link (deal text edited, same pocket) → buyer page shows "The deal text in this link does NOT match this pocket", all pay buttons are disabled; proof page shows "Deal text does NOT match this pocket contract" and NO MATCH badges; the original link still matches.
+5. Zero price in the new deal form → refused by the form; nothing sent.
+6. Judge page full run (about 1.6 min): start creates pockets A/B/C, confirms the list, flags the thief; step 1 thief pays C (flagged, waiting); step 2 plain accept refused by simulation with `Flagged (pocket contract error 4)` and no tx link, owner refuses C back to thief; step 3 buyer 1 pays A and owner accepts (note from buyer 1, warned: no); step 4 keepers flag buyer 1, spend from A refused by simulation with `Flagged` and no tx link, A's note unchanged, buyer 2 pays B / accepted / 10 spent from B (15 left); step 5 owner returns the rest of A to flagged buyer 1, note unchanged; step 6 test thief transfers 30 straight to C, shown as sender unknown, owner accepts with a "sender unknown" note (no buyer, no deal fingerprint, no list check); page reload restores the run from session storage.
+
+### Stand-ins and limits (stated on screen and in README)
+
+- **SIMULATED (labelled):** the test list is made up with our own throwaway test accounts. No real stolen-money data, no real people's addresses.
+- **SIMULATED (labelled):** `KNOCKUSD` "test dollars" are our own testnet token issued by a throwaway issuer. No real value. XLM is not supported by KNOCK.
+- **Labelled convenience:** "Throwaway test owner/buyer" buttons and the judge page are signed by the local server using throwaway testnet keys from `.env`. The screen says so on every such card.
+- **WRITTEN, not exercised end-to-end:** the Freighter wallet path (`app/src/wallet.ts`, `app/src/walletState.ts`) calls the real `@stellar/freighter-api` 6.0.2. Playwright Chromium has no Freighter extension, so no automated test drove it. It needs a manual test with Freighter set to Testnet.
+- **Not tested on a real phone or iPad.** The owner has not confirmed a real device; `WORKS ON A REAL DEVICE` is not claimed.
+
+## Attack review (app, this session)
+
+The lead did the attacker role itself (no subagent runner). Checked and recorded:
+- **XSS / hostile deal text:** all DOM is built with `document.createElement` / text nodes (`app/src/ui.ts` `h()`), never `innerHTML`; the only link built from data is checked by `safeHref` (only `#/` paths and `https://stellar.expert/explorer/testnet/...`). Deal text in links is shown with `textContent`. `grep -rn "innerHTML\|outerHTML\|insertAdjacentHTML\|eval(" app/src` returns nothing.
+- **Secret leakage:** no secret is in the browser bundle (the bundle never imports `.env`; the only env access is server-side in `app/server/server.mjs`). Deal data stays in the URL fragment after `#`; pages use hash routes; the server log prints paths without fragments. `grep -rn "SECRET" app/src` returns nothing.
+- **Tampered deal link:** hash mismatch turns paying off on the buyer page and fails the proof check (Playwright test 4 above).
+- **Spoofed/mismatched pocket:** contract fixes owner, coin, price, deal fingerprint, last day and list in its constructor; pages read everything from the chain and only show the link's deal text when the re-hashed fingerprint matches.
+- **Refusal honesty:** contract refusals come from real simulation failures and render as "Refused by the contract (simulation only — nothing was sent)" with no tx link; no fake hashes are generated anywhere (`grep -rn "fake\|mock\|stub" app/src app/server scripts` has no hits).
+- **Server input checks:** addresses checked with `StrKey` helpers, amounts as integer base-unit strings parsed with `BigInt`, last day must be in the future, deal fingerprint and salt must be 32-byte hex, coin must be our test dollar, unknown actions rejected.
+- **Server-signed test helpers:** the one-press buttons and judge page sign only with the labelled throwaway test keys from `.env`. The contracts still enforce every rule, so a test key that is not the pocket's owner (or buyer) is refused by simulation. The server listens on `127.0.0.1` by default and is a local testnet demo signer, not a custody service; anyone who can reach it can drive those throwaway test accounts. It must not be treated as a wallet for real money (it has none and never touches mainnet).
+- **Not done:** no third-party audit; not claimed secure or audited.
+
+## Final re-checks
+
+(filled in below after the clean-clone check)
