@@ -70,7 +70,7 @@ Open `http://127.0.0.1:8787`, then:
    - **New deal**: "What is sold" e.g. `one used bicycle`, price `25` test dollars, last day in the future, **Who owns the pocket** → *Throwaway test owner account (server signs; testnet only)* → **Create the pocket and build the links**. You get three links: buyer, owner, proof.
    - Open the **buyer link** → *Or use a throwaway test account (server signs, testnet only)* → **Pay as this test buyer** next to buyer 1. The money waits at the door ("Money is waiting at the door", list: "not on this list at this time").
    - Open the **owner link (At the door)** → **Accept the payment**. The note appears with a Stellar date.
-   - **Pockets** lists each accepted payment and what is left. **Spend** → choose a pocket, use the fill test merchant button, amount `10`, press **Pay from this pocket** → 15 left; trying to spend more than is left is refused by the form.
+   - **Pockets** lists each accepted payment and what is left. **Spend** → choose a pocket, press **Fill throwaway test merchant address**, amount `10`, press **Pay from this pocket** → 15 left; trying to spend more than is left is refused by the form.
    - Back on **At the door**, **Return what is left…** needs the clear second step (**Yes, return it to the buyer**); the pocket becomes Returned and the note is unchanged.
    - **Proof** shows MATCH, the note and the transaction check.
 
@@ -250,7 +250,14 @@ Honest flows tested locally: `honest_pay_accept_spend_part_spend_rest`, `honest_
 
 ## 9. Clean-clone proof
 
-A fresh clone into an empty folder must build and run using only this README. The command, the real output and the date are recorded in [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (section "Final re-checks"). The run used the same throwaway testnet keys (copied into the clone's git-ignored `.env` for that check only, never printed or committed) and redeployed to Stellar testnet.
+Run on 2026-12-27: cloned the repo into a fresh empty folder, followed only the **Try it** command above (`npm install && npm run deploy && npm start`), using the same throwaway testnet keys (copied into the clone's git-ignored `.env` for that check only, never printed or committed) so the redeploy stayed within the owner's testnet yes.
+
+Real result in the clean clone:
+- `npm install` and `npm run deploy` exited 0. `stellar contract build` rebuilt the three WASMs with the same SHA-256 hashes; the deploy script printed `TESTNET DEPLOY COMPLETE` after running the four real flows (new contract IDs in the clone only: list `CBM5RR6Y…SPXZ`, factory `CDW4GTDG…SWXM`, same test dollar `CDQVBPBI…S4AG`).
+- `npm start` built the pages and the server answered `GET /api/health` with `{"ok":true,"rpc":"healthy",...}` (latest ledger 6474771); `GET /` served the KNOCK page.
+- `npm run test:logic` printed `14 checks passed.`
+
+Full output is recorded in [`docs/EVIDENCE.md`](docs/EVIDENCE.md) (section "Final re-checks").
 
 ## 10. Licence
 

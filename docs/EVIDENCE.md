@@ -215,4 +215,31 @@ The lead did the attacker role itself (no subagent runner). Checked and recorded
 
 ## Final re-checks
 
-(filled in below after the clean-clone check)
+All on 2026-12-27 (Lagos time), after the app, deploy script and docs were complete.
+
+### Contracts re-check — TESTED LOCALLY
+
+Command: `cd contracts && cargo fmt --all -- --check && cargo clippy --all-targets && cargo test --workspace`.
+
+Output (log `/tmp/knock-contracts-check.log`, exit 0): `cargo fmt` and `cargo clippy` clean; `knock_factory`: `test result: ok. 8 passed; 0 failed; ... finished in 0.47s`; `knock_list`: `ok. 10 passed; 0 failed; ... 0.11s`; `knock_pocket`: `ok. 30 passed; 0 failed; ... 75.76s`; helper/doc test binaries 0 passed; `exit 0`.
+
+### Clean-clone proof — TESTED LOCALLY
+
+- Cloned `/Users/cube/Documents/hackatones /KNOCK` (commit `e8cb012`) into a fresh empty folder in the approved temp directory: `git clone ...` succeeded.
+- To respect rule 14 (redeploy to testnet with the same throwaway keys), copied our git-ignored `.env` (throwaway testnet keys, never printed) into the clone's `.env` with mode 600; the clone's `git status` stayed clean before running.
+- Ran the README command pieces from the clone: `npm install && npm run deploy` (log `/tmp/knock-clean-clone.log`, exit 0). Output highlights:
+  - `stellar contract build` printed the same WASM SHA-256 hashes as the recorded deployment (pocket `cd882e56…767da`, list `9358947e…420c9`, factory `7b4c53d0…61830`; sizes 15,261 / 4,931 / 4,138 bytes).
+  - `TESTNET DEPLOY COMPLETE (real testnet transactions):` new list `CBM5RR6YKZNEFSWVKMLSMBS3GQJEHWJUSGJ3MUBTPC4C535F7IL5SPXZ`, new factory `CDW4GTDGUNHELL6LTEX2L354D2A4AIL425J77W6EGRIPTXVY2LN6SWXM`, same test dollar `CDQVBPBIHLB5RAAXBTPXHI3EITM2ZAIHSBSNBIBD4WK5AIBZTQRBS4AG`. (These IDs exist in the temp clone's `deployments/testnet.json` only; the repo's recorded deployment is unchanged.)
+  - Flows: accepted (buyer 1 pays 25, owner accepts, spends 10); refused (`plain accept refused: Flagged (pocket contract error 4); owner refused, 25 test dollars returned to the thief; no note written`); flagged later (`refused: Flagged (pocket contract error 4); note unchanged, left still 15`); return rest (`returned 15 test dollars to buyer1; note unchanged, pocket closed (state Returned)`).
+- Started `npm start` in the clone (log `/tmp/knock-clean-clone-server.log`): Vite built the pages; server printed `KNOCK server on http://127.0.0.1:8787`, `Network: Stellar TESTNET only`, and the clone's factory/list/test-dollar IDs.
+- Health and page check: `curl -s http://127.0.0.1:8787/api/health` returned `{"ok":true,"rpc":"healthy","latestLedger":6474771,"now":1798397517}`; `GET /` returned the KNOCK HTML page (`<title>KNOCK — a wallet with a door</title>`); `GET /api/config` returned `network: testnet` plus contracts/test accounts.
+- `npm run test:logic` in the clone: `ok 1` … `ok 14`, `14 checks passed.` (including re-hashing the clone's newly recorded deals).
+
+### Truth-check, links and secrets — this session
+
+- **README claims check:** every contract ID, transaction hash, fee number and test count in `README.md` comes from `deployments/testnet.json`, Horizon testnet, or the commands recorded above. Forbidden-claim grep over `README.md`, `docs/*`, `app/src`, `app/server` found only negations ("not audited", "not production-ready") and the required honest wording; no "secure", "unhackable", "production-ready" or similar claim.
+- **Transaction links:** Python check over every `stellar.expert/explorer/testnet/tx/<hash>` link in `README.md` (19 unique hashes) — Horizon testnet `GET /transactions/<hash>` returned `successful: true` for all 19. (In an earlier pass, all 19 transaction hashes in `deployments/testnet.json` were checked the same way; values that are WASM hashes, fingerprints or secrets are not transactions.)
+- **Secrets:** Node script compared the 10 throwaway secret values in `.env` (never printed) against all 126 tracked files and the full `git log --all -p` history, and searched for the Stellar secret-seed pattern `S[A-Z2-7]{55}`: `secret values checked: 10`, `tracked files checked: 126`, `seed-pattern matches in history: 0`, `hits: []`, `forbidden tracked paths: []` (`.env`, `app/dist/`, `node_modules/`, `test-results/` are not tracked). `deployments/testnet.json` contains only public keys, contract IDs, tx hashes and test-deal links.
+- **Honesty wording on screen:** proof page shows "This does not stop a freeze and is not legal advice."; buyer/door/new-deal pages say green means "not on this list at this time" and never safe or clean; judge page and throwaway-account cards say throwaway testnet accounts and test dollars with no real value.
+- **Not verified in this session:** Stellar Expert's contract API returned HTTP 403 to a scripted request (bot protection), so contract explorer pages were not re-fetched by script; contract existence was verified through the deploy script's RPC reads, flows and Horizon transactions. The official DoraHacks rules page was not re-fetched (recorded in `BUILD_PROMPT.md`); the owner should re-read it before submitting.
+- **Not claimed:** `WORKS ON A REAL DEVICE` (owner phone/iPad pending), Freighter path end-to-end (`WRITTEN`), any audit or security guarantee.

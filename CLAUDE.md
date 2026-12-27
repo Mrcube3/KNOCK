@@ -37,7 +37,7 @@ See `docs/STATUS.md` for the live board and `docs/EVIDENCE.md` for every command
 - Gates 0, 1, 2: passed locally.
 - Gate 3 (testnet): WORKS ON TESTNET. The owner said yes to the first deployment; later redeploys used the same throwaway keys.
 - Gates 4, 5, 6: WORKS ON TESTNET in Playwright (`npm run test:e2e`, 6 tests passed). Owner phone/iPad test is still pending (not a real-device confirmation). Freighter wallet path is WRITTEN, not exercised end-to-end.
-- Release: README, `docs/SUBMISSION.md`, `docs/VIDEO.md` in progress. Creating/publishing a repo, putting a site online, uploading a video and submitting each still need the owner's clear yes (one yes = one action). The owner submits the form themselves.
+- Release: README, LICENSE (MIT), `docs/SUBMISSION.md`, `docs/VIDEO.md` written; clean-clone proof TESTED LOCALLY (see `docs/EVIDENCE.md`). Creating/publishing a repo, putting a site online, uploading a video and submitting each are BLOCKED on the owner's clear yes (one yes = one action). The owner submits the form themselves.
 
 ## Working loop
 1. One sentence: what will be true when this is finished.

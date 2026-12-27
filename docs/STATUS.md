@@ -6,14 +6,14 @@ Updated: 2026-12-27 (night, Lagos time). Session lead: AI agent (OpenCode / Deep
 
 | Gate | State | Notes |
 |---|---|---|
-| 0. Truth check | PASSED | Reference tests re-run, tools verified, docs and agent files created |
-| 1. Pocket | PASSED | 30 pocket tests incl. all attack tests, honest flows and 3,600-action random test |
-| 2. List and factory | PASSED | 10 list tests, 8 factory tests; all three WASM files build with `stellar contract build` |
+| 0. Truth check | **TESTED LOCALLY** | Reference tests re-run, tools verified, docs and agent files created |
+| 1. Pocket | **TESTED LOCALLY** | 30 pocket tests incl. all attack tests, honest flows and 3,600-action random test |
+| 2. List and factory | **TESTED LOCALLY** | 10 list tests, 8 factory tests; all three WASM files build with `stellar contract build` |
 | 3. Testnet | **WORKS ON TESTNET** | Owner said yes to the first testnet deployment (rule 14). Everything deployed and redeployed with the same throwaway keys. Accepted, refused and flagged-later flows have real transaction links in `docs/EVIDENCE.md` and `deployments/testnet.json` |
-| 4. Pages | **WORKS ON TESTNET** (buyer + owner flow, desktop Chromium) · **owner phone/iPad test: not done** | Playwright drives new deal → buyer pays → owner accepts → pockets → spend → return → proof on real testnet. The gate is not fully finished until the owner tests on their phone and iPad. The Freighter wallet buttons are `WRITTEN` and were not exercised with the real extension in this session |
+| 4. Pages | **WORKS ON TESTNET** (buyer + owner flow, desktop Chromium) · **owner phone/iPad test: not done (`WORKS ON A REAL DEVICE` not claimed)** | Playwright drives new deal → buyer pays → owner accepts → pockets → spend → return → proof on real testnet. The gate is not fully finished until the owner tests on their phone and iPad. The Freighter wallet buttons are `WRITTEN` and were not exercised with the real extension in this session |
 | 5. Proof | **WORKS ON TESTNET** | Proof page re-hashes the deal text in the browser, compares with the fingerprint fixed in the pocket, shows the note, and asks Horizon testnet about a transaction (Playwright test passes) |
 | 6. Judge page | **WORKS ON TESTNET** | Six-step "Try to break it" run passes end-to-end in Playwright (about 1.6 min): thief refused, clean accepted, later flag stops one pocket while another still pays, return the rest, push-around-the-door labelled sender unknown |
-| 7. Release | **IN PROGRESS** | README, `docs/SUBMISSION.md`, `docs/VIDEO.md`, local commits, clean-clone check. Publishing a repo, putting a site online, uploading a video and submitting are **BLOCKED** by rule 14 until the owner says yes to each |
+| 7. Release | README, `docs/SUBMISSION.md`, `docs/VIDEO.md` **WRITTEN**; clean clone **TESTED LOCALLY**; publish / video / submit **BLOCKED** | README, submission text, video script, MIT licence and local commits are written; a clean clone followed only the README and deployed + ran + passed logic checks (see `docs/EVIDENCE.md`). Publishing a repo, putting a site online, uploading a video and submitting are **BLOCKED** by rule 14 until the owner says yes to each; the owner submits the form |
 
 ## What works
 
