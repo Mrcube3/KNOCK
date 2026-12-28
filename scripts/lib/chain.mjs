@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 import {
   Address,
   Asset,
-  BASE_FEE,
   Contract,
   Horizon,
   Keypair,
@@ -32,6 +31,13 @@ export const HORIZON_URL = 'https://horizon-testnet.stellar.org';
 export const FRIENDBOT_URL = 'https://friendbot.stellar.org';
 export const NETWORK_PASSPHRASE = Networks.TESTNET;
 export const EXPLORER = 'https://stellar.expert/explorer/testnet';
+
+/**
+ * The most we offer to get into a ledger, in stroops (0.01 test XLM). Stellar
+ * charges the going rate, not the offer. The 100 stroop minimum is dropped
+ * when testnet is busy.
+ */
+const INCLUSION_FEE = '100000';
 
 export const TEST_DOLLAR = { code: 'KNOCKUSD', decimals: 7 };
 
@@ -243,7 +249,7 @@ export async function ensureTruslineFor(kp, asset) {
       b.asset_issuer === asset.getIssuer(),
   );
   if (has) return null;
-  const tx = new TransactionBuilder(acc, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  const tx = new TransactionBuilder(acc, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(Operation.changeTrust({ asset }))
     .setTimeout(60)
     .build();
@@ -325,7 +331,7 @@ export async function getAccount(server, publicKey) {
 export async function readContract(server, sourcePublic, contractId, fn, args = []) {
   return retryTransient(async () => {
     const account = await getAccount(server, sourcePublic);
-    const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+    const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
       .addOperation(new Contract(contractId).call(fn, ...args))
       .setTimeout(60)
       .build();
@@ -339,7 +345,8 @@ export async function readContract(server, sourcePublic, contractId, fn, args = 
   });
 }
 
-export async function pollTx(server, hash, timeoutMs = 75000, signedTx = null) {
+export async function pollTx(server, hash, signedTx = null, timeoutMs = 100_000) {
+  const maxTime = Number(signedTx?.timeBounds?.maxTime || 0);
   const start = Date.now();
   let lastResend = start;
   for (;;) {
@@ -351,6 +358,11 @@ export async function pollTx(server, hash, timeoutMs = 75000, signedTx = null) {
       if (!isTransientRpcError(e)) throw e;
     }
     if (r && r.status !== 'NOT_FOUND') return r;
+    // A ledger closed after the transaction's time limit and it is in none of
+    // them, so it can never run. Building a new one cannot pay twice.
+    if (r && maxTime && Number(r.latestLedgerCloseTime) > maxTime) {
+      throw retryableError(`transaction ${hash} expired before the network included it`);
+    }
     const now = Date.now();
     if (now - start > timeoutMs) throw new Error(`transaction ${hash} not confirmed after ${timeoutMs} ms`);
     // Re-broadcast the exact same signed transaction (same hash, cannot run
@@ -379,7 +391,7 @@ export async function invokeAs(server, sourceKp, contractId, fn, args = [], opts
 async function invokeAsOnce(server, sourceKp, contractId, fn, args = [], opts = {}) {
   const { signers = {}, kind = 'pocket' } = opts;
   const account = await getAccount(server, sourceKp.publicKey());
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(new Contract(contractId).call(fn, ...args))
     .setTimeout(60)
     .build();
@@ -435,7 +447,7 @@ async function invokeAsOnce(server, sourceKp, contractId, fn, args = [], opts = 
     return { ok: false, sent: false, hash: sent.hash, error: { message: `transaction rejected: ${detail}` } };
   }
   if (sent.status === 'TRY_AGAIN_LATER') throw retryableError('RPC asked to try again later');
-  const final = await pollTx(server, sent.hash, 75_000, finalTx);
+  const final = await pollTx(server, sent.hash, finalTx);
   if (final.status !== 'SUCCESS') {
     return {
       ok: false,
@@ -455,8 +467,12 @@ async function invokeAsOnce(server, sourceKp, contractId, fn, args = [], opts = 
 // --------------------------------------------------------------- deploying
 
 export async function uploadWasm(server, kp, wasmBytes) {
+  return retryTransient(() => uploadWasmOnce(server, kp, wasmBytes));
+}
+
+async function uploadWasmOnce(server, kp, wasmBytes) {
   const account = await getAccount(server, kp.publicKey());
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(Operation.uploadContractWasm({ wasm: wasmBytes }))
     .setTimeout(60)
     .build();
@@ -464,7 +480,7 @@ export async function uploadWasm(server, kp, wasmBytes) {
   prepared.sign(kp);
   const sent = await server.sendTransaction(prepared);
   if (sent.status === 'ERROR') throw new Error(`upload wasm rejected: ${sent.status}`);
-  const final = await pollTx(server, sent.hash, 75_000, prepared);
+  const final = await pollTx(server, sent.hash, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`upload wasm failed on chain: ${final.status}`);
   return { hash: sent.hash, wasmHash: createHash('sha256').update(wasmBytes).digest() };
 }
@@ -487,9 +503,13 @@ function contractIdFromAddress(deployer, salt) {
 }
 
 export async function deployFromAccount(server, kp, wasmHash, constructorArgs, salt = randomBytes(32)) {
+  return retryTransient(() => deployFromAccountOnce(server, kp, wasmHash, constructorArgs, salt));
+}
+
+async function deployFromAccountOnce(server, kp, wasmHash, constructorArgs, salt) {
   const expected = contractIdFromAddress(kp.publicKey(), salt);
   const account = await getAccount(server, kp.publicKey());
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(
       Operation.createCustomContract({
         address: Address.fromString(kp.publicKey()),
@@ -507,7 +527,7 @@ export async function deployFromAccount(server, kp, wasmHash, constructorArgs, s
     const r = sent.errorResult;
     throw new Error(`deploy rejected: ${r ? r.toXDR('hex').slice(0, 120) : sent.status}`);
   }
-  const final = await pollTx(server, sent.hash, 75_000, prepared);
+  const final = await pollTx(server, sent.hash, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`deploy failed on chain: ${final.status}`);
   let returned = null;
   if (final.returnValue !== undefined) returned = scValToNative(final.returnValue);
@@ -538,8 +558,12 @@ export async function contractExists(server, contractId) {
 }
 
 export async function deploySac(server, issuerKp, asset) {
+  return retryTransient(() => deploySacOnce(server, issuerKp, asset));
+}
+
+async function deploySacOnce(server, issuerKp, asset) {
   const account = await getAccount(server, issuerKp.publicKey());
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+  const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
     .addOperation(Operation.createStellarAssetContract({ asset }))
     .setTimeout(60)
     .build();
@@ -547,7 +571,7 @@ export async function deploySac(server, issuerKp, asset) {
   prepared.sign(issuerKp);
   const sent = await server.sendTransaction(prepared);
   if (sent.status === 'ERROR') throw new Error('create SAC rejected');
-  const final = await pollTx(server, sent.hash, 75_000, prepared);
+  const final = await pollTx(server, sent.hash, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`create SAC failed on chain: ${final.status}`);
   let returned = null;
   if (final.returnValue !== undefined) returned = scValToNative(final.returnValue);

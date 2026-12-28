@@ -128,7 +128,7 @@ Test XLM came from Friendbot and has no real value. Storage rent is part of the 
 
 ## Logic checks
 
-`npm run test:logic`: 14 checks passed. They compare the browser's SHA-256 with Node's, compare the browser and server copies of the deal fingerprint and link format, check that tampered or damaged links are caught, and re-hash the deals recorded in `deployments/testnet.json`.
+`npm run test:logic`: 16 checks passed. They compare the browser's SHA-256 with Node's, compare the browser and server copies of the deal fingerprint and link format, check that tampered or damaged links are caught, re-hash the deals recorded in `deployments/testnet.json`, and check with simulated network answers that a transaction is only retried after it has expired.
 
 ## Browser tests
 
@@ -155,6 +155,15 @@ Running 8 tests using 1 worker
 6. The six steps of the judge page.
 7. An old list can be confirmed from the door and spend pages. The test moves the displayed list time back two hours; the confirmation and payments are testnet transactions.
 8. The proof page accepts the create, pay-in, accept and spend transactions of a pocket, and rejects successful transactions from another pocket or from the list contract.
+
+## Clean setup with new keys
+
+Run on 2026-12-28 from a new clone with no `.env`, following the README.
+
+- The first attempt failed: testnet dropped a transaction that offered the minimum fee, and the script did not retry it.
+- After the fix (a higher maximum fee, and a retry once a transaction has expired), a second new clone with ten new keys completed the setup. The 8 browser tests then passed against that deployment (6.1 min).
+
+That deployment was only for this check. The contract IDs in these documents are unchanged.
 
 ## Security checks
 

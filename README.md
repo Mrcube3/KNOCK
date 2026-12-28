@@ -30,9 +30,9 @@ git clone https://github.com/Mrcube3/KNOCK.git && cd KNOCK
 npm install && npm run deploy && npm start
 ```
 
-Open **http://127.0.0.1:8787**.
+The first setup can take around 8 minutes, mostly compiling the contracts and waiting for testnet. Then open **http://127.0.0.1:8787**.
 
-`npm run deploy` builds the contracts, creates throwaway testnet keys in a git-ignored `.env`, funds them with free test XLM, deploys everything to testnet and runs the example payments. If testnet has been reset, run it again.
+`npm run deploy` builds the contracts, creates throwaway testnet keys in a git-ignored `.env`, funds them with free test XLM, deploys everything to testnet and runs the example payments. If it stops early, or testnet has been reset, run it again.
 
 ## What to press
 
@@ -177,7 +177,7 @@ Names in `code` are contract tests in [`contracts/`](contracts). Links are testn
 
 ```bash
 npm run test:contracts            # 48 contract tests, about 2 minutes after the first build
-npm run test:logic                # 14 checks on hashing and deal links
+npm run test:logic                # 16 checks on hashing, deal links and safe retries
 npx playwright install chromium   # once, before the browser tests
 npm run test:e2e                  # 8 browser tests on testnet, about 6 minutes
 ```

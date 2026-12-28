@@ -28,6 +28,10 @@ for (const name of C.SECRET_NAMES) {
   KEY[name] = C.keypairOf(env, name);
 }
 const PUB = Object.fromEntries(Object.entries(KEY).map(([n, k]) => [n, k.publicKey()]));
+if (deployments.accounts.judgeOwner !== PUB.JUDGE_OWNER_SECRET) {
+  console.error('The keys in .env do not match deployments/testnet.json. Run `npm run deploy` first.');
+  process.exit(1);
+}
 const server = C.getServer();
 const horizon = C.getHorizon();
 const DOLLAR = 10_000_000n;
@@ -262,7 +266,7 @@ async function submitWalletTx(body) {
   }
   let final;
   try {
-    final = await C.pollTx(server, sent.hash, 75_000, tx);
+    final = await C.pollTx(server, sent.hash, tx);
   } catch (e) {
     return { ok: false, sent: true, hash: sent.hash, link: C.txLink(sent.hash), error: { message: e.message } };
   }

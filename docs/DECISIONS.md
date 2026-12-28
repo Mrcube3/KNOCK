@@ -16,6 +16,8 @@ Newest first. One line each: what, why.
 
 - **The proof page ties a transaction to its pocket.** The server decodes the transaction from Horizon and looks for a call on this pocket, the factory call that created it, or test dollars sent to its address. For the call that wrote the note, its time must also equal the note's time. Why: a successful transaction from another pocket proves nothing about this one.
 
+- **Transactions offer up to 0.01 test XLM for inclusion, and expired ones are rebuilt.** Why: testnet drops minimum-fee transactions when it is busy. A new transaction is only built once a ledger has closed after the old one's time limit, so nothing can be paid twice.
+
 ## Contracts
 
 - **One pocket contract per deal, owned by the factory's deployment.** Pocket address = hash(factory address, sha256("knock_pocket" + owner + salt)). Why: each payment gets its own address; only the owner's authorization can create at that address, so nobody can take it first; `address_for` predicts it.

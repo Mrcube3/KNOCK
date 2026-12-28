@@ -18,6 +18,7 @@ import {
   encodeDealFragment as serverEncode,
   decodeDealFragment as serverDecode,
 } from './lib/deal.mjs';
+import { pollTx } from './lib/chain.mjs';
 
 let checks = 0;
 function check(name, fn) {
@@ -160,6 +161,25 @@ check('browser decoder rejects damaged fragments', () => {
   assert.throws(() => browserDecode(badPrice), /price/);
   const badCoin = Buffer.from(JSON.stringify({ ...baseDeal, v: 1, coin: 'GABC' }), 'utf8').toString('base64url');
   assert.throws(() => browserDecode(badCoin), /coin/);
+});
+
+// A stand-in RPC server: no network, only the answers pollTx reads.
+const answers = (...list) => ({ getTransaction: async () => (list.length > 1 ? list.shift() : list[0]) });
+const signedTx = { timeBounds: { maxTime: '1000' } };
+
+await assert.rejects(
+  pollTx(answers({ status: 'NOT_FOUND', latestLedgerCloseTime: '1001' }), 'h', signedTx),
+  (e) => e.retryable === true && /expired/.test(e.message),
+);
+check('an expired transaction is reported as safe to retry', () => {});
+
+const included = await pollTx(
+  answers({ status: 'NOT_FOUND', latestLedgerCloseTime: '1000' }, { status: 'SUCCESS' }),
+  'h',
+  signedTx,
+);
+check('a transaction inside its time limit is waited for, not retried', () => {
+  assert.equal(included.status, 'SUCCESS');
 });
 
 console.log(`\n${checks} checks passed.`);
