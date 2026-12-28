@@ -22,6 +22,6 @@ export function refreshListButton(onConfirmed: () => Promise<void>): HTMLElement
     { class: 'stack-sm' },
     h('div', { class: 'row gap wrap' }, btn),
     status.el,
-    h('p', { class: 'hint' }, 'Demo only: the local server signs as test keeper 1. This refreshes the time on the made-up list; it does not add or remove any warning.'),
+    h('p', { class: 'hint' }, 'Demo only: the KNOCK server signs as test keeper 1. This refreshes the time on the made-up list; it does not add or remove any warning.'),
   );
 }

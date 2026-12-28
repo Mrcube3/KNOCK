@@ -1,4 +1,4 @@
-// New deal page (#/ and #/new): price, coin, what is sold, last day.
+// New deal page (#/new): price, coin, what is sold, last day.
 // Creates one pocket contract for the owner on Stellar testnet and builds the
 // links. The deal text and secret stay in the link fragment (after #).
 import type { Config } from '../api';
@@ -12,6 +12,7 @@ import {
   card,
   detailsBox,
   errorText,
+  fmtDollars,
   fullUrl,
   h,
   linkBox,
@@ -119,7 +120,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       sourceHint.replaceChildren(
         'Owner address: test owner account ',
         h('code', { class: 'wrap' }, cfg.testAccounts.owner.publicKey),
-        '. The local server signs for it. Never send real money here.',
+        `. The KNOCK server signs for it. Up to ${fmtDollars(cfg.maxTestPrice)} test dollars. Never send real money here.`,
       );
       mount(walletHolder);
     }

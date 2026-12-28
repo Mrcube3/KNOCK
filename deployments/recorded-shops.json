@@ -1,0 +1,79 @@
+{
+  "id": "df47507df99d3b5be5c848d3",
+  "stage": "done",
+  "progress": [
+    "Opening two shops, three buyers and a supplier",
+    "Three buyers pay the ordinary shop",
+    "The KNOCK shop opens one pocket for each buyer",
+    "The same three buyers pay the KNOCK shop, and it accepts",
+    "Buyer 3 is reported. The coin’s company freezes the address that holds that money, in both shops",
+    "Each shop tries to pay its supplier",
+    "Done"
+  ],
+  "preparedAt": "2026-12-28T17:21:23.321Z",
+  "pressedAt": "2026-12-28T17:21:23.323Z",
+  "finishedAt": "2026-12-28T17:21:40.619Z",
+  "result": {
+    "total": "15000000000",
+    "ordinary": {
+      "address": "GD3Y6PTU6XQHR5XR6Y7P76JKVLXSB2BRPEVVBOL5KHS4JQIGWANKF54E",
+      "holds": "15000000000",
+      "canSpend": "0",
+      "paidIn": "afaa8898b29fe1843a64c75d7b70385476331e1ecfcd0fbb768d9608162dc028",
+      "freezeTx": "cedc858c7f08bde94fa930c5066825ccf5251c6d533de7d4f0bc4ccec0366a8d",
+      "payTx": "11d1a6a7dbd4935b238f9018ca25e576a46e180f90b93d71aff1facceeabfa81",
+      "reason": "The coin’s company froze this address, so the coin refused to move."
+    },
+    "knock": {
+      "owner": "GAKM2OJIOJZYIPLQZ6PWGXRBRKY32QZPMNOMWJVLHEM6VVWZ5HOTFB2P",
+      "canSpend": "10000000000",
+      "paidSupplier": "10000000000",
+      "freezeTx": "8e1a67a1b5c2684c28f3357b2fefaa89272de3ab8a1a712ef35e1ffe6a264e0e",
+      "pockets": [
+        {
+          "address": "CD3GVHI3BGAJAHQ2SNE5FPTZNA4UMVZLSLFOWZWK7AQTQACMISV4XGF3",
+          "frozen": false,
+          "spent": "5000000000",
+          "left": "0",
+          "accepted": 1798478481,
+          "payTx": "782921a0dd11215121735d694e304f7188409b1b3a3aa120fc38727f7fc50949",
+          "reason": null,
+          "steps": null,
+          "proof": "#/proof/CD3GVHI3BGAJAHQ2SNE5FPTZNA4UMVZLSLFOWZWK7AQTQACMISV4XGF3?deal=eyJ2IjoxLCJ3aGF0IjoiVHdvIHNob3BzIGRlbW86IG9yZGVyIDEsIHBhaWQgaW4gZGVtbyBkb2xsYXJzIiwicHJpY2UiOiI1MDAwMDAwMDAwIiwiY29pbiI6IkNBQ1JRMk9PSlU3UEdITVFSSTdXN1ZCRzJDRVpYSVhERzdQREVTUVVDNEhWVjdZNFFEM05WVFZXIiwibGFzdERheSI6MTc5OTA4MzI1OCwic2VjcmV0IjoiNzUwMGFiNmMwNjhhZjg5NzgyZTUwODBlOTIwYzQzODY2NGJmYTg1YTA0YzViNjA0YzU4Mzc0ZWMyNTMzZjA3YiJ9&tx=9b69e819c8799a0e14fb33b9505e7a40e9124af86d2a33d7105f01bf1dee3c07"
+        },
+        {
+          "address": "CDTT4REDLGBMAY4T2XQ7AFXGKG34D65RHGIPF26IU7PCCZS3JJNVA4GJ",
+          "frozen": false,
+          "spent": "5000000000",
+          "left": "0",
+          "accepted": 1798478481,
+          "payTx": "c7705cf270ce78104eb8853fbaa6c4c02f988034841ae060716c0ebbc21a3613",
+          "reason": null,
+          "steps": null,
+          "proof": "#/proof/CDTT4REDLGBMAY4T2XQ7AFXGKG34D65RHGIPF26IU7PCCZS3JJNVA4GJ?deal=eyJ2IjoxLCJ3aGF0IjoiVHdvIHNob3BzIGRlbW86IG9yZGVyIDIsIHBhaWQgaW4gZGVtbyBkb2xsYXJzIiwicHJpY2UiOiI1MDAwMDAwMDAwIiwiY29pbiI6IkNBQ1JRMk9PSlU3UEdITVFSSTdXN1ZCRzJDRVpYSVhERzdQREVTUVVDNEhWVjdZNFFEM05WVFZXIiwibGFzdERheSI6MTc5OTA4MzI2MSwic2VjcmV0IjoiZjlkZjIyN2IwNjQ1MmZjMDQ0YzYyZDE3N2EwMjU1ZDQwMDg2YjVmNmYyNTdhM2ZiYjczYzAzNGJlOWZlYjZmYSJ9&tx=5805728a2530637de951edc43c8799dd78965d132645daf26d6d079a3ac984d5"
+        },
+        {
+          "address": "CD756ANBCLPLZYLP2ALH554PUSYKY2WDJUMV5YT2ONNIIWKQPF245ONN",
+          "frozen": true,
+          "spent": "0",
+          "left": "5000000000",
+          "accepted": 1798478481,
+          "payTx": "4adcdd2aaffd13436bc08ac1cd6b057249b53f785436dfd5e8475974034e4803",
+          "reason": "The coin’s company froze this address, so the coin refused to move.",
+          "steps": [
+            "The pocket was called: pay.",
+            "The warning list was called: look.",
+            "The list answered: not flagged.",
+            "The demo coin was called: balance.",
+            "The demo coin was called: balance.",
+            "The demo coin was called: transfer.",
+            "The coin’s company froze this address, so the coin refused to move.",
+            "Stellar recorded the transaction as failed. No money moved."
+          ],
+          "proof": "#/proof/CD756ANBCLPLZYLP2ALH554PUSYKY2WDJUMV5YT2ONNIIWKQPF245ONN?deal=eyJ2IjoxLCJ3aGF0IjoiVHdvIHNob3BzIGRlbW86IG9yZGVyIDMsIHBhaWQgaW4gZGVtbyBkb2xsYXJzIiwicHJpY2UiOiI1MDAwMDAwMDAwIiwiY29pbiI6IkNBQ1JRMk9PSlU3UEdITVFSSTdXN1ZCRzJDRVpYSVhERzdQREVTUVVDNEhWVjdZNFFEM05WVFZXIiwibGFzdERheSI6MTc5OTA4MzI2Nywic2VjcmV0IjoiMzBjMjg5NTVhYTczM2E0NTQ2YjBlNjJkNDYzZmFmN2QzZDhhMmMzMDExMTNhYTFhMjExM2RmODVhOGM5NzE0NCJ9&tx=5af07e7e7236983f72ce3d40d7bd1ebbccfa57561cae040c520e4646e3c1929e"
+        }
+      ]
+    }
+  },
+  "error": null
+}

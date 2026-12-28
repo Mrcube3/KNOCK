@@ -1,0 +1,12 @@
+.env
+.env.*
+.git
+**/node_modules
+**/target
+app/dist
+app/tests
+contracts
+reference
+demo
+docs
+test-results

@@ -2,14 +2,16 @@
 // the buyer pay the exact price (knock) or take the money back before the
 // owner accepts. The deal text comes from the link fragment and is checked
 // against the fingerprint stored in the pocket contract.
-import type { ActionResult, Config, LookRead, PocketRead } from '../api';
-import { getLook, getPocket, testAction } from '../api';
+import type { ActionResult, Config, PocketRead } from '../api';
+import { getPocket, getTestLooks, testAction, type TestLooks } from '../api';
 import { dealFingerprintHex, decodeDealFragment, type Deal } from '../deal';
 import { proofLink, type Route } from '../router';
 import {
   badge,
   callout,
   card,
+  coinName,
+  detailsBox,
   errorText,
   fmtAmount,
   fmtDate,
@@ -20,10 +22,12 @@ import {
   listSummaryCard,
   mount,
   noteCard,
+  pocketProblem,
   resultView,
   setBusy,
   stateBadge,
 } from '../ui';
+import { POCKET_CODE_HASH } from '../pocketCheck';
 import { buyerWalletPanel, connectedWallet, testAccountNote } from '../walletState';
 import { walletAction } from '../wallet';
 
@@ -43,10 +47,11 @@ const TEST_DESCRIPTIONS: Record<TestKey, string> = {
   thief: 'Flagged on the test list. Their money can still wait at the door — the owner sees red and a plain Accept is refused.',
 };
 
-function lookBadge(l: LookRead | null): HTMLElement {
-  if (!l) return badge('gray', 'list status not loaded');
-  if (!listIsFresh(l.list, l.now)) return badge('amber', 'list is old');
-  if (l.look.flagged) return badge('red', `on the test list (reason ${l.look.reason})`);
+function lookBadge(t: TestLooks | null, key: TestKey): HTMLElement {
+  if (!t) return badge('gray', 'list status not loaded');
+  if (!t.looks) return badge('gray', 'account is set up on first use');
+  if (!listIsFresh(t.list, t.now)) return badge('amber', 'list is old');
+  if (t.looks[key].flagged) return badge('red', `on the test list (reason ${t.looks[key].reason})`);
   return badge('green', 'not on this list at this time');
 }
 
@@ -59,7 +64,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
         'red',
         'This buyer link has no valid pocket address',
         h('p', null, 'A buyer link looks like #/pay/<pocket address>?deal=<deal data>. Ask the seller for the full link.'),
-        h('p', null, h('a', { href: '#/', class: 'btn btn-primary' }, 'Go to New deal')),
+        h('p', null, h('a', { href: '#/new', class: 'btn btn-primary' }, 'Go to New deal')),
       ),
     );
     return;
@@ -78,24 +83,16 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
 
   let data: PocketRead | null = null;
   let loadErr: string | null = null;
-  let testLooks: Record<TestKey, LookRead> | null = null;
+  let testLooks: TestLooks | null = null;
   let last: { scope: 'wallet' | 'test'; result: ActionResult; okText: string } | null = null;
 
   async function load(): Promise<void> {
     try {
-      let r = await getPocket(pocket);
-      if (r.status.buyer) r = await getPocket(pocket, r.status.buyer);
+      const r = await getPocket(pocket);
       data = r;
       loadErr = null;
       if (r.status.state === 'Empty' || r.status.state === 'Waiting') {
-        try {
-          const entries = await Promise.all(
-            TEST_KEYS.map(async (k) => [k, await getLook(cfg.testAccounts[k].publicKey)] as const),
-          );
-          testLooks = Object.fromEntries(entries) as Record<TestKey, LookRead>;
-        } catch {
-          testLooks = null;
-        }
+        testLooks = await getTestLooks().catch(() => null);
       } else {
         testLooks = null;
       }
@@ -143,14 +140,36 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
     return b;
   }
 
+  /** Two different questions: is this a KNOCK pocket, and whose is it? */
+  function realPocketCard(owner: string): HTMLElement {
+    const demoSeller = owner === cfg.testAccounts.owner.publicKey;
+    return card(
+      'Before you pay',
+      callout('green', 'This is a real KNOCK pocket. Its code cannot be changed.'),
+      detailsBox(
+        'How we checked',
+        h('p', null, 'This page asked Stellar’s public server which code runs at this address, and compared it with KNOCK’s fixed code. It did not ask the contract about itself, because a fake can answer anything. The KNOCK server made the same check, and also checked the warning list and the coin.'),
+        kv([['KNOCK pocket code', h('code', { class: 'wrap' }, POCKET_CODE_HASH)]]),
+      ),
+      callout(
+        'amber',
+        'You are paying this seller',
+        h('p', { class: 'mono-line' }, h('code', { class: 'wrap', 'data-testid': 'seller' }, owner)),
+        h('p', null, demoSeller
+          ? 'This is your own test seller.'
+          : 'A real pocket can still belong to the wrong person. Ask your seller for their address in a call or a chat you already trust, and compare it.'),
+      ),
+    );
+  }
+
   function paint(): void {
     if (loadErr || !data) {
       mount(
         root,
         card(
           'Buyer page',
-          callout('red', 'Could not read this pocket', h('p', null, loadErr || 'no data')),
-          h('div', { class: 'row gap wrap' }, h('a', { href: '#/', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
+          pocketProblem(loadErr || 'no data'),
+          h('div', { class: 'row gap wrap' }, h('a', { href: '#/new', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
         ),
       );
       return;
@@ -215,7 +234,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
         h('div', { class: 'deal-what', 'data-testid': 'deal-what' }, deal.what),
         kv([
           ['Price (exact)', h('strong', { 'data-testid': 'deal-price' }, fmtAmount(deal.price))],
-          ['Coin', h('span', null, 'test dollars (KNOCKUSD) · ', h('code', { class: 'wrap' }, st.coin))],
+          ['Coin', h('span', null, `${coinName(cfg, st.coin)} · `, h('code', { class: 'wrap' }, st.coin))],
           ['Last day', fmtDate(deal.lastDay)],
           ['Deal fingerprint', h('code', { class: 'wrap' }, st.deal)],
         ]),
@@ -334,7 +353,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
     // --------------------------------------------------------- test actions
     const testCard = card(
       'Or pay as a test buyer (server signs)',
-      testAccountNote(cfg, 'Test accounts signed by the local server so you can try the buyer side in one press. Not real people, not real wallets, not a real list.'),
+      testAccountNote(cfg, 'Test accounts signed by the KNOCK server so you can try the buyer side in one press. Not real people, not real wallets, not a real list.'),
       st.state === 'Empty'
         ? [
             st.expired ? callout('amber', 'The last day has passed', h('p', null, 'This pocket is closed for new payments.')) : null,
@@ -350,7 +369,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
                     { class: 'test-account-info' },
                     h('strong', null, TEST_TITLES[k]),
                     ' ',
-                    lookBadge(testLooks ? testLooks[k] : null),
+                    lookBadge(testLooks, k),
                     h('div', { class: 'hint' }, TEST_DESCRIPTIONS[k]),
                     h('code', { class: 'wrap small' }, cfg.testAccounts[k].publicKey),
                   ),
@@ -365,7 +384,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
                 ),
               ),
             ),
-            h('p', { class: 'hint' }, 'The local server tops up its own test buyers with test dollars if they run low.'),
+            h('p', { class: 'hint' }, 'The first use takes a few seconds longer, while your own test accounts are created.'),
           ]
         : null,
       st.state === 'Waiting' && st.buyer
@@ -418,6 +437,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
         h('div', null, h('h1', null, 'Buyer page'), h('p', { class: 'lead' }, 'Check what you are buying, pay the exact price, or take your money back before the owner accepts.')),
         stateBadge(st.state, st.expired),
       ),
+      realPocketCard(st.owner),
       dealCard,
       stateCard,
       unknownNote,

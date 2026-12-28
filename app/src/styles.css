@@ -1664,3 +1664,156 @@ input[type='radio'] {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------------------------------------------------- two shops (home page) */
+.btn-hero {
+  margin-top: 0.4rem;
+  font-size: 1.15rem;
+}
+
+.shops {
+  display: grid;
+  gap: 1rem;
+}
+
+.shop {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.2rem;
+}
+
+.shop h2,
+.shop p {
+  margin: 0;
+}
+
+.money-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.money {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.75rem;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.6rem 0.8rem;
+}
+
+.money .badge {
+  grid-area: 1 / 2 / 3 / 3;
+}
+
+.money-where {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.money-frozen {
+  background: var(--red-bg);
+  border-color: transparent;
+}
+
+.money-free {
+  background: var(--green-bg);
+  border-color: transparent;
+}
+
+.verdict {
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  display: grid;
+  gap: 0.2rem;
+  background: var(--gray-bg);
+}
+
+.verdict-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.verdict strong {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.verdict-bad {
+  background: var(--red-bg);
+}
+.verdict-bad strong {
+  color: var(--red);
+}
+.verdict-good {
+  background: var(--green-bg);
+}
+.verdict-good strong {
+  color: var(--green);
+}
+
+.progress,
+.plain-steps {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.progress .is-done {
+  color: var(--muted);
+}
+.progress .is-now {
+  font-weight: 600;
+}
+
+.today-item {
+  margin: 0;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.today-total {
+  margin: 0.6rem 0 0;
+  font-size: 1.1rem;
+}
+
+.print-only {
+  display: none;
+}
+
+@media (min-width: 860px) {
+  .shops {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media print {
+  .topbar,
+  .netbar,
+  .footer,
+  .btn,
+  .tx-check-form,
+  .card-quiet {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  body {
+    background: #fff;
+  }
+  .card,
+  .callout {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

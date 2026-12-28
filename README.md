@@ -1,27 +1,26 @@
 # KNOCK: a wallet with a door
 
-**Money waits at the door until you say yes, so nobody can drop stolen money into the money you spend.**
+**Money waits at the door until you say yes, and each payment you accept gets its own pocket, so one bad payment cannot stop all your money.**
 
-> Stellar **testnet** only, with our own labelled test dollars (`KNOCKUSD`) and a made-up warning list. No real money. Not audited.
+![Same stolen money, two shops: the ordinary shop can spend 0 of 1500, the KNOCK shop 1000 of 1500](docs/two-shops.gif)
+
+> Stellar **testnet** only, with test coins and a made-up warning list. No real money. Not audited.
 
 ## The problem
 
-In crypto, anyone can usually send you money. If it was stolen, your wallet can be frozen even if you did nothing wrong, and later you cannot easily show what you sold or what you knew. In one US case, notices went to [27,304 wallet addresses](https://finance.yahoo.com/markets/crypto/articles/us-court-order-freeze-crypto-005523816.html). Stellar validators voted on account freezes twice in 2026 ([SLP-0006](https://github.com/stellar/stellar-protocol/blob/master/limits/slp-0006.md), [SLP-0008](https://github.com/stellar/stellar-protocol/blob/master/limits/slp-0008.md)).
+In crypto, anyone can usually send you money. If it was stolen, your wallet can be frozen even if you did nothing wrong. All your money sits in one place, so one bad payment can stop everything. Later, it is hard to show what you sold and what you knew.
 
-Nigerians who sell crypto to strangers know the same problem at the bank: a buyer pays with stolen money, and [the seller's account is frozen](https://techcabal.com/2025/03/03/how-p2p-traders-navigate-daily-scams-fraud-and-frozen-accounts/). KNOCK does not control bank accounts, but its dated note could help a seller explain a sale.
+- In one US case, notices went to [27,304 wallet addresses](https://finance.yahoo.com/markets/crypto/articles/us-court-order-freeze-crypto-005523816.html).
+- Nigerians who sell crypto to strangers know the same problem at the bank: a buyer pays with stolen money, and [the seller's account is frozen](https://techcabal.com/2025/03/03/how-p2p-traders-navigate-daily-scams-fraud-and-frozen-accounts/). KNOCK does not control bank accounts, but its dated note could help a seller explain a sale.
 
 ## The solution
 
-Every deal gets its own small Stellar contract, a **pocket**, at its own address.
+1. Money **knocks** and waits outside. It is not yours yet.
+2. You see who is knocking and whether they are on the warning list. You accept or refuse. Refused money can only go back to its sender.
+3. Accepted money goes into its own **pocket**: a small Stellar contract with its own address and a **note dated by Stellar**.
+4. If trouble comes later, one pocket stops. The others still pay.
 
-1. The buyer pays the exact price. The money waits at the door and is not the owner's yet.
-2. The owner checks the warning list, then accepts or refuses. Refused money can only go back to the buyer.
-3. Accepting writes a **note dated by Stellar**: who paid, how much, for which deal, and whether a warning was shown.
-4. If that buyer is flagged later, only that one pocket stops. Every other pocket still pays.
-
-It is for people who sell to strangers, freelancers and shops paid in digital dollars, and companies that need clean records.
-
-KNOCK is for refusing bad money, never for hiding it: no mixing, no hidden senders.
+It is for people who sell to strangers, freelancers and small shops paid in digital dollars, and companies that need clean records. KNOCK is for refusing bad money, never for hiding it: no mixing, no hidden senders.
 
 ### Example
 
@@ -33,39 +32,44 @@ Tunde sells $500 of crypto to a stranger who pays in digital dollars. This is a 
 4. A week later, the buyer is called a thief. Only that pocket stops. Tunde's other money still works.
 5. He opens the note for that one payment. It shows that the buyer was not on the list when he accepted, and his proof link shows what he sold.
 
-## Try it
+## Why Stellar, why now
 
-You need Node 22.18 or newer, Rust with the `wasm32v1-none` target, [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.x and an internet connection.
+- **Each payment is its own contract.** On Stellar a pocket costs about 0.14 test XLM to create.
+- **Freezing is real here.** In 2026 Stellar's validators voted twice to freeze accounts ([SLP-0006](https://github.com/stellar/stellar-protocol/blob/master/limits/slp-0006.md), [SLP-0008](https://github.com/stellar/stellar-protocol/blob/master/limits/slp-0008.md)).
+- **Protocol 30 gives one contract a very large number of deposit addresses.** They show who paid, but the money still arrives in one place. KNOCK keeps each payment's money apart.
+- **Protocol 28 lets an owner update code that many contracts share.** A pocket's code is fixed, and the page checks it before you pay.
+
+KNOCK does not use the Protocol 28 and 30 features. It is designed around them.
+
+## How to run
+
+You need [Node.js](https://nodejs.org) 22.18 or newer. No Rust, no wallet.
 
 ```bash
 git clone https://github.com/Mrcube3/KNOCK.git && cd KNOCK
-npm install && npm run deploy && npm start
+npm install && npm run demo
 ```
 
-The first setup can take around 8 minutes, mostly compiling the contracts and waiting for testnet. Then open **http://127.0.0.1:8787**.
+@@TIME@@ Then open **http://127.0.0.1:8787**.
 
-`npm run deploy` builds the contracts, creates throwaway testnet keys in a git-ignored `.env`, funds them with free test XLM, deploys everything to testnet and runs the example payments. If it stops early, or testnet has been reset, run it again.
+The command creates throwaway testnet keys in a git-ignored `.env`, funds them with free test XLM, puts the built contracts from [`contracts/wasm`](contracts/wasm) on testnet, and starts the pages. If it stops early, or testnet was reset, run it again. To start the pages again later, use `npm start`.
+
+To compile the contracts yourself, install Rust with the `wasm32v1-none` target and Stellar CLI 30.x, then run `npm run deploy:build && npm start`.
+
+**Settings (all optional).** `PORT` and `HOST` choose where the pages run, `SHOPS_READY` how many two-shops runs are prepared, and `LIMIT_SCALE` raises the visitor limits for testing. Keys are listed in [`.env.example`](.env.example). To put it online, see [`docs/HOSTING.md`](docs/HOSTING.md).
 
 ## What to press
 
-Open **Try to break it** in the top bar and press **Start the run** (about 40 seconds). Then press the six buttons in order (about 1.6 minutes):
+1. **Send stolen money to both** on the first page. One press, about 15 seconds.
+2. **Open a fake link.** A thief's copy of a deal page. Paying is off.
+3. **Try to break it.** Six buttons: be the thief, get refused, then flag a buyer later and watch one pocket stop. Each refused attack is on Stellar as a failed transaction, with the reason.
+4. **New deal,** to play a whole sale by hand with your own test accounts.
 
-| Step | What you see |
-|---|---|
-| 1. Test thief pays pocket C | A flagged buyer pays. The money only waits at the door |
-| 2. Owner tries Accept, then refuses | The contract refuses with `Flagged`. The money goes back to the thief, with no note |
-| 3. Buyer 1 pays A, owner accepts | The dated note is written |
-| 4. Flag buyer 1, try A, spend from B | Pocket A stops and its note does not change. Pocket B still pays |
-| 5. Return the rest of pocket A | The owner can always send money back to its sender, even while flagged |
-| 6. Push 30 to C, accept unknown money | Money pushed around the door is labelled **sender unknown** forever |
+## Is this link really KNOCK?
 
-Then open any **proof** link. The page checks three things by itself:
+A link is easy to copy. We built a fake pocket that answers every question exactly like a real one, but sends the money to the thief. So before you can pay, the page asks Stellar's own public server which code runs at that address and compares it with KNOCK's fixed code. The KNOCK server makes the same check, with the list and the coin. If a check fails or cannot be made, paying is off.
 
-1. The deal text matches the fingerprint fixed in the contract.
-2. The dated note matches the pocket.
-3. The transaction succeeded **and belongs to this pocket**. A real transaction from another pocket is rejected.
-
-To play a full deal by hand, start at **New deal** and follow the buyer and owner links it gives you. The list counts as old one hour after its last confirmation, and accepting is then refused. Press **Confirm the list as test keeper** on that page to continue.
+The check proves the code, not the person. The page also shows the seller's address, so you can compare it with the one your seller gives you.
 
 ## On Stellar testnet
 
@@ -74,10 +78,12 @@ To play a full deal by hand, start at **New deal** and follow the buyer and owne
 | Stolen-money list (`knock_list`) — three keepers, 2-of-3 to flag/unflag | `CACGYQUL2KCF2PLE7NLUCPDIZDRMYVIOENATG4BXFZ7QGQ3RL36VOX6K` | [open](https://stellar.expert/explorer/testnet/contract/CACGYQUL2KCF2PLE7NLUCPDIZDRMYVIOENATG4BXFZ7QGQ3RL36VOX6K) |
 | Factory (`knock_factory`) — one pocket per deal, deterministic address | `CDBCTFW4JFRRFNTVABBZOGKOUKUFXATK3XEAY2SAGNYOLCHL3TUXF6VO` | [open](https://stellar.expert/explorer/testnet/contract/CDBCTFW4JFRRFNTVABBZOGKOUKUFXATK3XEAY2SAGNYOLCHL3TUXF6VO) |
 | Test dollar Stellar Asset Contract (`KNOCKUSD`, 7 decimals, throwaway issuer `GB35GFURRLUV7SCSBB2KES2ZUAOXT3KVYQ47CJ22UV3TARRBVOOFAZMT`) | `CDQVBPBIHLB5RAAXBTPXHI3EITM2ZAIHSBSNBIBD4WK5AIBZTQRBS4AG` | [open](https://stellar.expert/explorer/testnet/contract/CDQVBPBIHLB5RAAXBTPXHI3EITM2ZAIHSBSNBIBD4WK5AIBZTQRBS4AG) |
+| Demo coin (`DEMOUSD`) — we play its company, which can freeze | `CACRQ2OOJU7PGHMQRI7W7VBG2CEZXIXDG7PDESQUC4HVV7Y4QD3NVTVW` | [open](https://stellar.expert/explorer/testnet/contract/CACRQ2OOJU7PGHMQRI7W7VBG2CEZXIXDG7PDESQUC4HVV7Y4QD3NVTVW) |
+| **Fake** pocket, for the demo | `CAZHWNV6QP35OZWEUBMAAKSCZGGZA7TQGKTKRNX4TQ3PYAON5TPEC52I` | [open](https://stellar.expert/explorer/testnet/contract/CAZHWNV6QP35OZWEUBMAAKSCZGGZA7TQGKTKRNX4TQ3PYAON5TPEC52I) |
 
-WASM builds (hash of the built file = hash uploaded on chain): `knock_pocket` 15,261 bytes `cd882e5624838932bd85854be0f0bc917458de1f2c78c29a379b33de144767da`; `knock_list` 4,931 bytes `9358947ec160e50c95cf0ec92d09685029184ddd71980ba40e92cad3138420c9`; `knock_factory` 4,138 bytes `7b4c53d0b7baf632226c51e7da154a5831acbe594b17cc9c296ee3026a461830`.
+Every pocket runs the code with hash `cd882e5624838932bd85854be0f0bc917458de1f2c78c29a379b33de144767da`.
 
-Deploy transactions: [upload pocket wasm](https://stellar.expert/explorer/testnet/tx/88d38d6037a0c5e897246cb6e48cc211d9d0347f14aed0871b5462b6a63d2d77) · [upload list wasm](https://stellar.expert/explorer/testnet/tx/2caebe4d9c7e1e096983b258003a848f4aa51735a7dbd8284fdb248b5a66139a) · [upload factory wasm](https://stellar.expert/explorer/testnet/tx/7ffaf36d43653a7d6110caaefbb7b2b27af7c4aa3c8135e543f4931e53fc4e1d) · [deploy list](https://stellar.expert/explorer/testnet/tx/cfc1bab2a1920f7960e96fc9ecf0d9691bc1a63fdff41bbfac030cc928d2d05e) · [deploy factory](https://stellar.expert/explorer/testnet/tx/8067efda07f6c89f46d19591dadb87297b40f4f2a95e92689b742b7c095ee770).
+**Two shops, one recorded run:** the ordinary shop [is frozen](https://stellar.expert/explorer/testnet/tx/cedc858c7f08bde94fa930c5066825ccf5251c6d533de7d4f0bc4ccec0366a8d) and [cannot pay](https://stellar.expert/explorer/testnet/tx/11d1a6a7dbd4935b238f9018ca25e576a46e180f90b93d71aff1facceeabfa81). In the KNOCK shop [one pocket is frozen](https://stellar.expert/explorer/testnet/tx/8e1a67a1b5c2684c28f3357b2fefaa89272de3ab8a1a712ef35e1ffe6a264e0e) and [cannot pay](https://stellar.expert/explorer/testnet/tx/4adcdd2aaffd13436bc08ac1cd6b057249b53f785436dfd5e8475974034e4803), while [pocket 1](https://stellar.expert/explorer/testnet/tx/782921a0dd11215121735d694e304f7188409b1b3a3aa120fc38727f7fc50949) and [pocket 2](https://stellar.expert/explorer/testnet/tx/c7705cf270ce78104eb8853fbaa6c4c02f988034841ae060716c0ebbc21a3613) still pay.
 
 <details>
 <summary>Example payments, with transaction links</summary>
@@ -121,38 +127,24 @@ Pocket 2 — deal 2 ("two hours of tutoring", buyer 2, pocket `CCG2UHP33EOWLYLAH
 
 </details>
 
-All 19 transactions in [`deployments/testnet.json`](deployments/testnet.json) were checked on Horizon and succeeded.
-
 **What one pocket costs on testnet** (real `fee_charged` from Horizon testnet, 1 XLM = 10,000,000 stroops): create one pocket **0.1409658 XLM**; buyer knocks **0.0161221 XLM**; owner accepts **0.0492159 XLM**; owner spends **0.0009183 XLM**; owner refuses (`back`) **0.0008334 XLM**; deploy list **0.0519502 XLM**; deploy factory **0.0319915 XLM**. Test XLM came from Friendbot and has no real value.
 
 ## How it works
 
-```
-             pays exact price + approves fingerprint                 accepts (checks fingerprint + fresh list)
-  Buyer  ───────────────────────────────────▶  ┌──────────────────────────┐  ◀───────────────────────────  Owner
-                                                │  Pocket for ONE deal     │
-                                                │  own contract address    │── open() ──▶ Accepted + dated note
-                                                │  fixed owner, coin,      │
-                                                │  price, fingerprint,     │── pay(to, amount) ──▶ refused if buyer flagged now
-                                                │  last day, list          │── return_to_sender() ─▶ back to buyer, even if flagged
-                                                │  no upgrade, fixed wasm  │
-                                                └──────────────────────────┘
-                                                   │ before acceptance
-                                                   ├── back(by) ──▶ money goes ONLY to the buyer
-                                                   └── after last day, unpaid pocket closes (buyer can still take money back)
+| Action | What happens |
+|---|---|
+| **Knock** | The buyer pays the exact price. The money waits |
+| **Open** | The owner says yes. The contract checks the list and the deal, then writes the note |
+| **Back** | Before the yes, the money can return, only to the buyer |
+| **Pay** | The owner spends from that pocket. If the buyer was flagged later, it stops |
+| **Return** | The owner can still send accepted money back to the buyer |
 
-  List contract: 3 keepers, 2 must agree to flag/unflag; warning has reason, date, end date and expires by itself;
-                 any keeper confirms freshness; list older than 1 hour or broken/strange ⇒ accept is refused.
-  Direct push into a pocket = "sender unknown" (a contract is not told who sent coins); extra money above price = unknown too;
-                 unknown money can be accepted only with a note saying "sender unknown" forever, never counted as the buyer's payment.
-```
+- **Factory.** Makes every pocket from one fixed code, at an address nobody else can take first.
+- **Pocket.** Has no upgrade function and no admin. The note is written once. Stellar's time is the only clock.
+- **Warning list.** Three keepers, two must agree. Warnings end by themselves. If nobody confirmed the list in the last hour, accepting is refused.
+- **Privacy.** The deal text is not on Stellar, only a fingerprint with a random secret. Sender, amount and time are public.
 
-- **Factory.** `create` needs the owner's approval and deploys a pocket at an address derived from the owner and a salt, so nobody can take it first. Every pocket uses one fixed code hash and has no upgrade function.
-- **Pocket.** `knock`, `open`, `back`, `pay`, `return_to_sender`, `accept_unknown`, `note`. The note is written once and never changes. Stellar's ledger time is the only clock.
-- **Warning list.** Three keepers, and two must agree to add or remove a warning. Warnings end by themselves. If the list was not confirmed in the last hour, accepting is refused. Keepers cannot move money, open pockets or change notes.
-- **Privacy.** The deal text stays off-chain. Its fingerprint includes a 32-byte random secret, and both travel only after `#` in the link, which browsers do not send to the server. Sender, amount and time are public.
-
-Design choices are explained in [`docs/DECISIONS.md`](docs/DECISIONS.md).
+More: [`docs/DECISIONS.md`](docs/DECISIONS.md), [`SECURITY.md`](SECURITY.md), and [`docs/USE_KNOCK.md`](docs/USE_KNOCK.md) for using KNOCK in another wallet or shop.
 
 ## Attacks we tested
 
@@ -164,7 +156,7 @@ Names in `code` are contract tests in [`contracts/`](contracts). Links are testn
 | Owner spends waiting money | Refused | refused (`WrongState`) | `attack_owner_cannot_spend_waiting_money` |
 | Stranger opens, pays or returns | Refused | refused | `attack_strangers_cannot_open_pay_return_or_back` |
 | Sender takes money back after acceptance | Refused | refused | `attack_sender_cannot_take_money_back_after_acceptance` |
-| Deal changed after money knocked | Refused | refused (`WrongDeal`); on testnet in the browser: tampered link disables pay and proof shows NO MATCH | `attack_deal_changed_after_money_knocked`; Playwright test 4 |
+| Deal changed after money knocked | Refused | refused (`WrongDeal`); on testnet in the browser: tampered link disables pay and proof shows NO MATCH | `attack_deal_changed_after_money_knocked`; browser test |
 | Wrong price / wrong coin | Refused | refused (`NotExactPrice` / `TransferMismatch`) | `attack_wrong_price_and_wrong_coin` |
 | Second buyer and second payment | Refused | refused | `attack_second_buyer_and_second_payment_are_refused` |
 | Acceptance repeated for a newer date | Refused | refused (`WrongState`) | `attack_acceptance_repeated_for_a_newer_date_is_refused` |
@@ -174,55 +166,56 @@ Names in `code` are contract tests in [`contracts/`](contracts). Links are testn
 | Warning expires by itself | Flag clears without renewal | expired warning no longer flags | `attack_warning_expires_by_itself` |
 | Keeper tries to move money, open or change a note | No such power | no function / refused | `attack_keepers_cannot_move_money_open_or_change_notes` |
 | Buyer flagged later | Only that pocket stops; note unchanged; other pocket still pays | On testnet: spend from pocket 1 refused by simulation; note unchanged; pocket 2 accepted and spent 10; rest of pocket 1 returned | [flag](https://stellar.expert/explorer/testnet/tx/f21c778d75644ffef64b73c4cc846758579497a935f9064fb50eefb454fd5433) · [return](https://stellar.expert/explorer/testnet/tx/beb8f3ac649934e76d2420d74dfbfeca4f8848a8be5a99496c84e0726e959a60) · [pocket 2 pays](https://stellar.expert/explorer/testnet/tx/8f15adf3ac56f6afa545712951968f444d47c2e79b92dd80881fdd08bdeed1aa) |
-| Money pushed around the door | Never counted as buyer's payment; shown unknown | refused as buyer payment, shown unknown. Judge page step 6 runs it on testnet in Playwright | `attack_money_pushed_around_the_door_is_never_the_buyers_payment`; Playwright test 6 |
+| Money pushed around the door | Never counted as buyer's payment; shown unknown | refused as buyer payment, shown unknown. Judge page step 6 runs it on testnet in the browser tests | `attack_money_pushed_around_the_door_is_never_the_buyers_payment`; browser test |
 | Extra money added above price | Shown unknown, never spent | shown unknown, not spendable | `attack_extra_money_added_is_shown_unknown_and_never_spent` |
 | Unknown money accepted without its label | Refused; note must say "sender unknown" forever | refused while waiting/after acceptance; unknown accept labelled forever | `attack_unknown_money_cannot_be_accepted_while_waiting_or_after_acceptance` |
 | Factory address taken first | Impossible | factory address check refuses | `attack_factory_address_cannot_be_taken_first` |
 | Call back in during a coin transfer | Refused; state saved before money moves | callback fails | `attack_call_back_in_during_transfer_fails` |
 | One pocket frozen by the coin issuer while another pays | Frozen pocket fails cleanly; other pocket pays | frozen pocket fails, other pays | `attack_one_pocket_frozen_by_the_coin_issuer_another_still_pays` |
 | Coin issuer takes money back (waiting pocket / accepted pocket) | Pocket shows less than recorded; `pay` uses real balance; note unchanged | both cases pass | `attack_coin_issuer_takes_back_from_a_waiting_pocket`, `attack_coin_issuer_takes_back_from_an_accepted_pocket` |
-| Zero price / amount edges | Refused | Refused locally; on testnet in the browser: New deal form refuses zero price, nothing sent | `constructor_refuses_zero_price`, `amount_edges_are_refused`; Playwright test 5 |
+| Zero price / amount edges | Refused | Refused locally; on testnet in the browser: New deal form refuses zero price, nothing sent | `constructor_refuses_zero_price`, `amount_edges_are_refused`; browser test |
 | Code changed later / admin backdoor | No upgrade, no admin | no upgrade or admin function exists | `no_upgrade_or_admin_function_exists`, `factory_has_no_upgrade_function` |
 | Random actions break the books | Money held = recorded + unknown − taken back; no accepted note changes | 60 rounds × 60 actions = 3,600 random actions pass | `random_actions_keep_the_books_balanced` |
-
-## Run the tests
+| Fake pocket that copies a real one | Refused before paying, even if the KNOCK server is wrong | refused by the page and by the server on testnet | [`fake-link.spec.ts`](app/tests/fake-link.spec.ts), [`pocket-check.test.mjs`](scripts/pocket-check.test.mjs) |
 
 ```bash
-npm run test:contracts            # 48 contract tests, about 2 minutes after the first build
-npm run test:logic                # 16 checks on hashing, deal links and safe retries
+npm run test:logic                # links, fingerprints, retries and the pocket check
 npx playwright install chromium   # once, before the browser tests
-npm run test:e2e                  # 8 browser tests on testnet, about 6 minutes
+npm run test:e2e                  # browser tests on testnet, about 4 minutes
+npm run test:contracts            # 48 contract tests (needs Rust)
 ```
 
-The browser tests need `npm run deploy` first, and nothing else using port 8787. Set `PORT` to use another port. Recorded results are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+Results are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 ## What is real, what is simulated, what it cannot do
 
-**Real:** the three contracts, every payment and every transaction link, all on Stellar testnet. A refused action is the contract's own simulated answer: nothing is sent, so there is no transaction to link.
+**Real:** the contracts, the payments, the freezes and the refusals, all on Stellar testnet.
 
-**Simulated, and labelled on screen:**
-- Test dollars are our own token and have no value.
-- The warning list is made up and only holds our own test accounts.
-- The one-press test accounts, and the test keeper, are signed by the local server.
+**Simulated, and labelled on screen:** the warning list and its keepers, both test coins and the company that freezes one of them, the one-press test accounts, and the fake pocket. All of them are ours.
 
-**Not tested yet:** the Freighter wallet buttons have not been run with the real extension, and the pages have not been checked on a physical phone or tablet.
+**Not tested yet:** the real Freighter wallet, and a physical phone or tablet.
 
-**What it cannot do:**
-- It cannot know money is stolen before someone reports it, and it cannot stop a freeze.
-- No court or exchange has agreed to accept the proof. This is not legal advice.
-- Two dishonest people can still write a false deal.
-- Green means "not on this list at this time". It never means safe or clean.
-- Money accepted as "sender unknown" cannot be returned, because no sender is recorded.
-- A coin's issuer can take money back (clawback). If a stranger then pushes money into that same pocket, the contract cannot tell the two apart, and the owner can spend it, up to what the record says is left.
-- One owner's list of pockets has room for roughly 1,600 pockets.
+**What it cannot do**
+- It cannot know that money is stolen before somebody reports it.
+- It cannot stop a court, exchange or coin company from freezing funds. They could also freeze all of one owner's pockets.
+- No court or exchange has agreed to accept the proof. It helps to explain. It is not legal advice.
+- Two dishonest people can write a false deal. The note shows when it was written, not that it is true.
+- Green means "not on this list at this time". It never means clean.
+- Anyone with the link can pay first. The seller can send that money back and make a new link in two presses.
+- If a coin's company takes money back from a pocket and a stranger then pushes money in, the contract cannot tell the two apart.
+- One owner's list has room for roughly 1,600 pockets.
 
-## Compared with similar tools
+## Similar projects
 
 - **Stellar claimable balances** ([docs](https://developers.stellar.org/docs/build/guides/transactions/claimable-balances)) already make money wait: a sender creates a claimable balance, and one transaction can open a trustline, claim, move the money and close the trustline. KNOCK does not replace that; KNOCK adds what they do not have: a warning-list check before acceptance, a dated note written by the contract, and one contract address per payment so a later flag stops only that pocket. And with claimable balances the account that finally keeps the money can still receive direct pushes.
 - **Nullius** ([Promazin/Nullius](https://github.com/Promazin/Nullius)) is an attested-identity zero-knowledge sanctions-clearance project for Stellar Soroban: it proves a person is not on OFAC/EU/UN sanctions lists using a client-side proof, with no PII on-chain, and gates tokens, pools and wallets. It filters *who is allowed to transact*; KNOCK instead lets a payment wait at a door and records the owner's acceptance of a specific deal, with a test list.
 - **CaseFreeze record** ([casefreeze/record](https://github.com/casefreeze/record)) is a public page showing every freeze case for a token: what happened, when, and who decided, with made-up example cases on Stellar testnet. It is a read-only record *after* freezes happen; KNOCK is at payment time, before money mixes into what the owner spends.
 - **Icewrit** ([kasbsquall/icewrit](https://github.com/kasbsquall/icewrit)) is a freeze desk for Stellar CAP-77: it rebuilds the exact frozen-ledger-key entry validators voted on from theft transactions and shows the trace for each account. It helps validators decide and verify a freeze; KNOCK is the receiving side where unaccepted money sits alone until the owner says yes.
 - **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each accepted payment gets a dated note and its own address.
+
+## How AI was used
+
+AI coding assistants helped write, test and review the code and the documents. The idea, the rules and the decisions are the owner's. KNOCK itself has no AI in it.
 
 ## Licence
 

@@ -1,13 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { prepareList, createDealViaPage, payAsTestBuyer, resultTxHash, doneTitle, tamperDealFragment } from './helpers';
-
-test.describe.configure({ mode: 'serial' });
+import { createDealViaPage, payAsTestBuyer, resultTxHash, doneTitle, tamperDealFragment } from './helpers';
 
 test.describe('Buyer and owner finish a deal using only the pages (Stellar testnet)', () => {
-  test.beforeAll(async ({ request }) => {
-    await prepareList(request, { clean: ['buyer1', 'buyer2'], flagged: ['thief'] });
-  });
-
   test('new deal → buyer 1 pays → owner accepts → pockets → spend 10 → return the rest → proof', async ({ page }) => {
     const what = `E2E used lamp, works (${Date.now()})`;
     const links = await createDealViaPage(page, what, '25');
@@ -125,7 +119,7 @@ test.describe('Buyer and owner finish a deal using only the pages (Stellar testn
     await expect(page.locator('.note-card')).toHaveCount(0);
   });
 
-  test('flagged buyer: plain Accept is refused (simulation only); Accept anyway needs a second step and writes a warned note', async ({
+  test('flagged buyer: plain Accept is refused; Accept anyway needs a second step and writes a warned note', async ({
     page,
   }) => {
     const what = `E2E flagged buyer item (${Date.now()})`;

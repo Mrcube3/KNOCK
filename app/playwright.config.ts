@@ -1,14 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Browser tests run against the real local server and Stellar TESTNET.
-// One worker, in order: every action is a real testnet transaction with
-// throwaway test accounts, so tests do not run in parallel.
+// Every test is a new visitor with their own accounts, so tests can run side by
+// side. LIMIT_SCALE raises the public limits, which are per address.
 const BASE_URL = `http://127.0.0.1:${process.env.PORT || 8787}`;
 
 export default defineConfig({
   testDir: './tests',
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: true,
+  workers: 3,
   retries: 0,
   timeout: 300_000,
   expect: { timeout: 20_000 },
@@ -24,7 +24,7 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
   },
   webServer: {
-    command: 'npm run build && node app/server/server.mjs',
+    command: 'npm run build && LIMIT_SCALE=20 node app/server/server.mjs',
     cwd: '..',
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: true,

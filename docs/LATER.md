@@ -14,7 +14,15 @@
 - Refunding "sender unknown" money (no address exists to refund; owner can only accept it as unknown or leave it).
 - Scanning old blocks for pushes that happened before a page opened.
 - Multi-language UI.
-- A hosted public site: the server signs throwaway test-account actions from `.env`, so putting it online needs a design that does not expose a server-held signer (or keeps it testnet-demo only, clearly labelled).
 - Caching pocket reads in the server so pages load faster on slow testnet RPC.
 - Support for wallets other than Freighter in the browser.
 - A receipt/proof export as a file or PDF.
+
+## Looked at and left out
+
+- Hidden amounts or mixing: the opposite of what KNOCK is for.
+- Real police or company lists: no permission and no agreement.
+- Money from other blockchains: we could not check who sent it on the other side.
+- Price feeds in the note: needs a new pocket contract.
+- Protocol 30 deposit addresses: the money would be together again.
+- Automated payers, x402 and yield: not this problem.

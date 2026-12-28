@@ -2,6 +2,7 @@ import './styles.css';
 import { getConfig, type Config } from './api';
 import { parseHash, type Route } from './router';
 import { badge, callout, card, errorText, h, mount } from './ui';
+import { renderHome } from './pages/home';
 import { renderNewDeal } from './pages/newDeal';
 import { renderBuyer } from './pages/buyer';
 import { renderDoor } from './pages/door';
@@ -14,7 +15,8 @@ type PageRenderer = (root: HTMLElement, route: Route, cfg: Config) => void | Pro
 
 function resolvePage(route: Route): { render: PageRenderer; section: string; title: string } {
   const [first] = route.parts;
-  if (!first || first === 'new') return { render: renderNewDeal, section: 'new', title: 'New deal' };
+  if (!first) return { render: renderHome, section: 'home', title: 'Same stolen money. Two shops.' };
+  if (first === 'new') return { render: renderNewDeal, section: 'new', title: 'New deal' };
   if (first === 'pay') return { render: renderBuyer, section: 'buyer', title: 'Buyer page' };
   if (first === 'door') return { render: renderDoor, section: 'door', title: 'At the door' };
   if (first === 'pockets') return { render: renderPockets, section: 'pockets', title: 'Pockets' };
@@ -30,7 +32,7 @@ function renderNotFound(root: HTMLElement, route: Route): void {
     card(
       'No such page',
       h('p', null, `There is no page at “${route.path}”.`),
-      h('p', null, h('a', { href: '#/', class: 'btn btn-primary' }, 'Go to New deal')),
+      h('p', null, h('a', { href: '#/', class: 'btn btn-primary' }, 'Go to the first page')),
     ),
   );
 }
@@ -135,7 +137,8 @@ async function boot(): Promise<void> {
   const paintNav = (active: string): void => {
     mount(
       nav,
-      navLink('#/', 'New deal', 'new', active),
+      navLink('#/', 'Two shops', 'home', active),
+      navLink('#/new', 'New deal', 'new', active),
       navLink('#/pockets', 'Pockets', 'pockets', active),
       navLink('#/spend', 'Spend', 'spend', active),
       h('a', { href: '#/judge', class: `nav-link nav-judge${active === 'judge' ? ' is-active' : ''}` }, 'Try to break it'),
@@ -161,13 +164,21 @@ async function boot(): Promise<void> {
           container,
           callout(
             'red',
-            'The local KNOCK server is not answering',
+            'The KNOCK server is not answering',
             h('p', null, errorText(e)),
-            h('p', { class: 'hint' }, 'Start it from the project folder with “npm start”, then reload this page.'),
+            h('p', { class: 'hint' }, 'Reload in a moment. If you run KNOCK yourself, start it with “npm start”.'),
           ),
         );
         return;
       }
+    }
+
+    if (cfg.networkReset) {
+      mount(
+        container,
+        callout('amber', 'The Stellar test network was reset', h('p', null, 'This happens from time to time, and it wipes every test contract. The demo needs to be set up again with “npm run deploy”. The code and the tests are not affected.')),
+      );
+      return;
     }
 
     try {
@@ -179,7 +190,7 @@ async function boot(): Promise<void> {
           'red',
           'This page could not finish loading',
           h('p', null, errorText(e)),
-          h('p', { class: 'hint' }, 'Nothing was sent unless a transaction link is shown. Reload, or check that the local server is running.'),
+          h('p', { class: 'hint' }, 'Nothing was sent unless a transaction link is shown. Reload to try again.'),
         ),
       );
     }

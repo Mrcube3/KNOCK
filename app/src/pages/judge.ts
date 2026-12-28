@@ -1,6 +1,6 @@
 // Judge page (#/judge) — "Try to break it". Every step is a Stellar testnet
-// transaction signed by labelled test accounts. Refused actions are the
-// contract's simulated answer; nothing is sent for them.
+// transaction signed by labelled test accounts. Refused actions are sent on
+// purpose, so each one is on Stellar as a failed transaction.
 import type { Config, JudgeSnapshot, Look } from '../api';
 import { judgeCall } from '../api';
 import type { Route } from '../router';
@@ -30,7 +30,6 @@ interface StepDef {
   title: string;
   description: string;
   button: string;
-  path: string;
   testid: string;
 }
 
@@ -42,7 +41,6 @@ const STEPS: StepDef[] = [
     description:
       'Two keepers put the test thief on the list. The thief pays the exact price. Flagged or not, money can wait at the door — it is not the owner’s yet.',
     button: 'Test thief pays pocket C',
-    path: '/api/judge/thief-pay',
     testid: 'step-thief-pay',
   },
   {
@@ -52,7 +50,6 @@ const STEPS: StepDef[] = [
     description:
       'The contract refuses a plain Accept because the buyer is on the test list. The owner refuses instead: the waiting money goes back to the thief and no note is written.',
     button: 'Owner tries Accept, then refuses',
-    path: '/api/judge/thief-refuse',
     testid: 'step-thief-refuse',
   },
   {
@@ -60,9 +57,8 @@ const STEPS: StepDef[] = [
     prev: 'thiefRefuse',
     title: '3. Clean buyer 1 pays pocket A; the owner accepts',
     description:
-      'Buyer 1 is not on the list. They pay the exact price and the owner accepts. The contract writes the dated note once, and it can never change.',
+      'Buyer 1 is not on the list. They pay the exact price and the owner accepts. The contract writes the dated note once, and it can never change. Then the thief tries to spend from that pocket.',
     button: 'Buyer 1 pays A, owner accepts',
-    path: '/api/judge/clean-pay',
     testid: 'step-clean-pay',
   },
   {
@@ -72,7 +68,6 @@ const STEPS: StepDef[] = [
     description:
       'After acceptance, two keepers flag buyer 1. Pocket A must refuse spending and its note must stay untouched. In the same moment, buyer 2 pays pocket B, the owner accepts and spends 10 test dollars.',
     button: 'Flag buyer 1, try A, spend from B',
-    path: '/api/judge/flag-later',
     testid: 'step-flag-later',
   },
   {
@@ -82,7 +77,6 @@ const STEPS: StepDef[] = [
     description:
       'Returning still works even though buyer 1 is flagged. The rest goes back to the buyer and pocket A closes. The note stays exactly as written.',
     button: 'Return the rest of pocket A',
-    path: '/api/judge/return-rest',
     testid: 'step-return-rest',
   },
   {
@@ -92,7 +86,6 @@ const STEPS: StepDef[] = [
     description:
       'The thief skips knock and sends coins straight to the pocket address. Nobody called, so there is no trusted sender. The owner can accept — but the note says “sender unknown” forever.',
     button: 'Push 30 to C, accept unknown money',
-    path: '/api/judge/push-unknown',
     testid: 'step-push-unknown',
   },
 ];
@@ -103,12 +96,21 @@ const POCKET_TITLES: Record<'A' | 'B' | 'C', string> = {
   C: 'Pocket C — flagged thief, then pushed money',
 };
 
-function refusedBlock(r: { error?: string; code?: number }, detail: string): HTMLElement {
-  return callout(
-    'amber',
-    'Refused by the contract — simulation only, nothing was sent',
-    h('p', { 'data-testid': 'refusal-text' }, r.error || 'the contract refused this action'),
-    h('p', { class: 'hint' }, detail),
+interface Refused {
+  reason: string;
+  steps: string[];
+  tx: string;
+}
+
+function refusedBlock(cfg: Config, r: Refused, tried: string): HTMLElement {
+  return h(
+    'div',
+    { class: 'callout callout-amber refusal' },
+    h('div', { class: 'callout-title' }, 'Refused, and recorded on Stellar as a failed transaction'),
+    h('p', null, h('strong', null, 'Tried: '), tried),
+    h('p', { 'data-testid': 'refusal-text' }, h('strong', null, 'Stopped by: '), r.reason),
+    h('p', { class: 'mono-line' }, 'Failed transaction: ', txAnchor(cfg, r.tx, r.tx)),
+    detailsBox('See what happened', h('ol', null, r.steps.map((s) => h('li', null, s)))),
   );
 }
 
@@ -236,7 +238,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     err = null;
     paint();
     try {
-      const r = await judgeCall(step.path, { runId });
+      const r = await judgeCall('/api/judge/step', { runId, step: step.key });
       snap = r.snapshot;
     } catch (e: any) {
       err = errorText(e);
@@ -295,7 +297,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
         return h(
           'div',
           { class: 'step-detail', 'data-testid': 'detail-thief-refuse' },
-          refusedBlock(s.refused, 'The owner tried a plain Accept. This is the contract’s simulated answer; no transaction was sent for it.'),
+          refusedBlock(cfg, s.refused, 'the owner accepts the flagged thief, without the warning step.'),
           h('p', null, 'Then the owner refused. Pocket C is now ', h('strong', null, 'Returned'), ': the 25 test dollars went back to the thief, the balance is 0 and no note was written.'),
           h('p', { class: 'mono-line' }, 'Owner refuses (returns to thief): ', txAnchor(cfg, s.backTx, s.backTx)),
         );
@@ -306,6 +308,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
           h('p', null, 'Pocket A is now ', h('strong', null, 'Accepted'), '. The contract wrote the dated note once: from buyer 1, 25 test dollars, list version ', String(snap.statuses.A.note?.list_version ?? '—'), ', warned: no. No plain Accept on a flagged buyer was involved here.'),
           h('p', { class: 'mono-line' }, 'Buyer 1 pays: ', txAnchor(cfg, s.knockTx, s.knockTx)),
           h('p', { class: 'mono-line' }, 'Owner accepts: ', txAnchor(cfg, s.openTx, s.openTx)),
+          refusedBlock(cfg, s.stranger, 'the thief spends 1 test dollar from pocket A.'),
         );
       case 'flagLater':
         return h(
@@ -313,7 +316,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
           { class: 'step-detail', 'data-testid': 'detail-flag-later' },
           h('p', null, 'Two keepers flagged buyer 1 after acceptance.'),
           h('p', { class: 'mono-line' }, 'Flag buyer 1: ', txAnchor(cfg, s.flagTx, s.flagTx)),
-          refusedBlock(s.refused, 'The owner tried to spend 1 test dollar from pocket A. The buyer is flagged, so the contract refused. Pocket A’s note is unchanged (checked by the server against the note written at accept).'),
+          refusedBlock(cfg, s.refused, 'the owner spends 1 test dollar from pocket A, after its buyer was flagged. The note did not change.'),
           h('p', null, 'Pocket A still holds ', h('strong', null, fmtAmount(snap.statuses.A.left)), ' recorded for the buyer; nothing was spent from it.'),
           h('p', null, 'Meanwhile buyer 2 paid pocket B, the owner accepted, and spent 10 test dollars. Pocket B: ', h('strong', null, 'Accepted'), ', left ', h('strong', null, fmtAmount(snap.statuses.B.left)), ', spent ', h('strong', null, fmtAmount(snap.statuses.B.spent)), '.'),
           h('p', { class: 'mono-line' }, 'Buyer 2 pays: ', txAnchor(cfg, s.knockBTx, s.knockBTx)),
@@ -350,8 +353,8 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
       hasSnap ? 'The run so far' : 'Start the run',
       h('p', null, hasSnap
         ? `Started ${new Date(snap!.startedAt).toLocaleString()}. Every button below sends a transaction.`
-        : 'Press Start: three fresh pockets (A, B, C), a newly confirmed test list, and the test thief on it. Takes about 40 seconds.'),
-      h('p', { class: 'hint' }, 'All accounts are disposable test accounts signed by the local server. The “stolen-money list” is a made-up test list using our own accounts only — no real people, no real wallet addresses, no real money.'),
+        : 'Press Start: three fresh pockets (A, B, C), a newly confirmed test list, and the test thief on it. Takes about 30 seconds.'),
+      h('p', { class: 'hint' }, 'All accounts are disposable test accounts signed by the KNOCK server. The “stolen-money list” is a made-up test list using our own accounts only — no real people, no real wallet addresses, no real money.'),
       !hasSnap
         ? h('div', { class: 'row gap wrap' }, startButton('Start the run', 'btn btn-primary btn-big'))
         : h(
@@ -369,7 +372,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     // --------------------------------------------------------------- steps
     const stepsCard = card(
       'Six presses, one story',
-      h('p', { class: 'hint' }, 'One press per step. A refused step is a simulation only — the contract refuses and no transaction is sent.'),
+      h('p', { class: 'hint' }, 'One press per step. Refused attempts are sent on purpose here, so you can open each one on Stellar. In normal use, an action that will fail is never sent.'),
       h(
         'ol',
         { class: 'steps-list' },
@@ -409,7 +412,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     const accountsCard = hasSnap
       ? card(
           'Test accounts',
-          h('p', { class: 'hint' }, 'Disposable test accounts. The local server keeps their keys in the git-ignored .env so each step can sign in one press. Test dollars are our own KNOCKUSD token and have no real value.'),
+          h('p', { class: 'hint' }, 'Disposable test accounts. They were created for this run only, and the KNOCK server signs for them. Test dollars are our own KNOCKUSD token and have no real value.'),
           h(
             'dl',
             { class: 'kv' },
@@ -467,10 +470,16 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
         'p',
         { class: 'page-note' },
         h('strong', null, 'Every step is a transaction on Stellar testnet'),
-        ' — the same contracts and test list this app uses. A “refused” step is the contract’s simulated answer and sends nothing.',
+        ' — the same contracts and test list this app uses. The accounts are only for your run.',
       ),
       busyCallout(),
       err ? callout('red', 'That step did not finish', h('p', { 'data-testid': 'judge-error' }, err)) : null,
+      card(
+        'Send the buyer a fake link',
+        h('p', null, 'A thief can copy a deal page and point it at their own contract. We put a labelled fake pocket on testnet: it answers every question exactly like a real one, but a payment would go to the thief.'),
+        h('a', { href: cfg.fakePocket.buyerPath, class: 'btn btn-primary', 'data-testid': 'fake-link' }, 'Open the fake link as the buyer'),
+        h('p', { class: 'hint' }, 'Fake contract: ', addrAnchor(cfg, cfg.fakePocket.contract), '. Copied from this real one: ', addrAnchor(cfg, cfg.fakePocket.copiedFrom), '.'),
+      ),
       startCard,
       stepsCard,
       ...pocketCards,

@@ -25,6 +25,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..', '..');
 export const ENV_PATH = join(ROOT, '.env');
 export const DEPLOYMENTS_PATH = join(ROOT, 'deployments', 'testnet.json');
+export const DEMO_PATH = join(ROOT, 'deployments', 'demo.json');
 
 export const RPC_URL = 'https://soroban-testnet.stellar.org';
 export const HORIZON_URL = 'https://horizon-testnet.stellar.org';
@@ -53,6 +54,9 @@ export const SECRET_NAMES = [
   'JUDGE_THIEF_SECRET',
   'JUDGE_MERCHANT_SECRET',
 ];
+
+/** Only for the demo pages: the demo coin's issuer, and the seed every visitor account is derived from. */
+export const DEMO_SECRET_NAMES = ['DEMO_ISSUER_SECRET', 'DEMO_MASTER_SECRET'];
 
 export const POCKET_ERRORS = {
   1: 'NotBuyerOrOwner',
@@ -106,7 +110,7 @@ export function loadEnv() {
 
 function pickProcessEnv() {
   const out = {};
-  for (const k of [...SECRET_NAMES, 'PORT']) {
+  for (const k of [...SECRET_NAMES, ...DEMO_SECRET_NAMES, 'PORT']) {
     if (process.env[k]) out[k] = process.env[k];
   }
   return out;
@@ -136,11 +140,11 @@ export function saveEnv(updates) {
 }
 
 /** Create any missing throwaway keys in .env. Returns { env, made }. */
-export function ensureThrowawayKeys() {
+export function ensureThrowawayKeys(names = SECRET_NAMES) {
   const env = loadEnv();
   const made = [];
   const updates = {};
-  for (const name of SECRET_NAMES) {
+  for (const name of names) {
     if (!env[name]) {
       const kp = Keypair.random();
       updates[name] = kp.secret();
@@ -212,6 +216,19 @@ export async function retryTransient(fn, { attempts = 6, baseMs = 700, maxMs = 4
   throw lastError;
 }
 
+const queues = new Map();
+
+/** Run `fn` after everything else queued for `key`. One account can only send one transaction at a time. */
+export function inTurn(key, fn) {
+  const turn = (queues.get(key) || Promise.resolve()).then(fn, fn);
+  const settled = turn.catch(() => {});
+  queues.set(key, settled);
+  void settled.then(() => {
+    if (queues.get(key) === settled) queues.delete(key);
+  });
+  return turn;
+}
+
 function retryableError(message) {
   const e = new Error(message);
   e.retryable = true;
@@ -220,9 +237,29 @@ function retryableError(message) {
 
 const RETRYABLE_TX_RESULTS = new Set(['txBadSeq', 'txTooEarly', 'txTooLate', 'txInternalError']);
 
-export async function accountExists(address) {
-  const res = await fetch(`${HORIZON_URL}/accounts/${address}`);
-  return res.ok;
+/** The account's ledger entry, or null if there is no such account. */
+export async function accountEntry(server, address) {
+  const key = xdr.LedgerKey.account(
+    new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(address).xdrAccountId() }),
+  );
+  const { entries } = await retryTransient(() => server.getLedgerEntries(key));
+  return entries.length ? entries[0].val.account : null;
+}
+
+export async function accountExists(address, server = getServer()) {
+  return (await accountEntry(server, address)) !== null;
+}
+
+/** What an account holds of one asset, or null if it has no trustline for it. */
+export async function trustlineBalance(server, address, asset) {
+  const key = xdr.LedgerKey.trustline(
+    new xdr.LedgerKeyTrustLine({
+      accountId: Keypair.fromPublicKey(address).xdrAccountId(),
+      asset: asset.toTrustLineXdrObject(),
+    }),
+  );
+  const { entries } = await retryTransient(() => server.getLedgerEntries(key));
+  return entries.length ? BigInt(entries[0].val.trustLine.balance) : null;
 }
 
 /** Friendbot funds a new testnet account with test XLM. No-op if it exists. */
@@ -236,25 +273,14 @@ export async function fundWithXlm(address) {
     if (await accountExists(address)) return true;
     await sleep(1000);
   }
-  throw new Error(`friendbot funded ${address} but Horizon does not show the account yet`);
+  throw new Error(`friendbot funded ${address} but the account does not show yet`);
 }
 
-export async function ensureTruslineFor(kp, asset) {
-  const horizon = getHorizon();
-  const acc = await horizon.loadAccount(kp.publicKey());
-  const has = (acc.balances || []).some(
-    (b) =>
-      b.asset_type !== 'native' &&
-      b.asset_code === asset.getCode() &&
-      b.asset_issuer === asset.getIssuer(),
-  );
-  if (has) return null;
-  const tx = new TransactionBuilder(acc, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
-    .addOperation(Operation.changeTrust({ asset }))
-    .setTimeout(60)
-    .build();
-  tx.sign(kp);
-  const r = await horizon.submitTransaction(tx);
+export async function ensureTrustlineFor(kp, asset) {
+  const server = getServer();
+  if ((await trustlineBalance(server, kp.publicKey(), asset)) !== null) return null;
+  const r = await sendClassic(server, kp, [Operation.changeTrust({ asset })]);
+  if (!r.ok) throw new Error(`trustline failed: ${r.error.message}`);
   return r.hash;
 }
 
@@ -328,7 +354,23 @@ export async function getAccount(server, publicKey) {
   return retryTransient(() => server.getAccount(publicKey), { attempts: 5, baseMs: 400, maxMs: 3000 });
 }
 
+/** Simulate, and retry only when the RPC server itself had a problem. A refusal is returned. */
+export async function simulate(server, tx, kind) {
+  return retryTransient(async () => {
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim)) {
+      const err = describeSimError(sim, kind);
+      if (isTransientRpcError(err.raw || err.message)) throw retryableError(err.raw || err.message);
+    }
+    return sim;
+  });
+}
+
 export async function readContract(server, sourcePublic, contractId, fn, args = []) {
+  return scValToNative(await readContractRaw(server, sourcePublic, contractId, fn, args));
+}
+
+export async function readContractRaw(server, sourcePublic, contractId, fn, args = []) {
   return retryTransient(async () => {
     const account = await getAccount(server, sourcePublic);
     const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
@@ -341,7 +383,7 @@ export async function readContract(server, sourcePublic, contractId, fn, args = 
       if (isTransientRpcError(err.raw || err.message)) throw retryableError(err.raw || err.message);
       throw new Error(`read ${fn} failed: ${JSON.stringify(err)}`);
     }
-    return scValToNative(sim.result.retval);
+    return sim.result.retval;
   });
 }
 
@@ -385,7 +427,9 @@ export async function pollTx(server, hash, signedTx = null, timeoutMs = 100_000)
  * Returns real chain results and real refusal answers; never fakes one.
  */
 export async function invokeAs(server, sourceKp, contractId, fn, args = [], opts = {}) {
-  return retryTransient(() => invokeAsOnce(server, sourceKp, contractId, fn, args, opts));
+  return inTurn(sourceKp.publicKey(), () =>
+    retryTransient(() => invokeAsOnce(server, sourceKp, contractId, fn, args, opts)),
+  );
 }
 
 async function invokeAsOnce(server, sourceKp, contractId, fn, args = [], opts = {}) {
@@ -463,6 +507,154 @@ async function invokeAsOnce(server, sourceKp, contractId, fn, args = [], opts = 
   if (final.returnValue !== undefined) value = scValToNative(final.returnValue);
   return { ok: true, sent: true, hash: sent.hash, txHash: sent.hash, status: 'SUCCESS', value };
 }
+
+/**
+ * Send ordinary Stellar operations in one transaction. A transaction that
+ * fails on chain comes back with `failedOnChain` and its hash.
+ */
+export async function sendClassic(server, sourceKp, operations, signers = []) {
+  return inTurn(sourceKp.publicKey(), () =>
+    retryTransient(async () => {
+      const builder = new TransactionBuilder(await getAccount(server, sourceKp.publicKey()), {
+        fee: INCLUSION_FEE,
+        networkPassphrase: NETWORK_PASSPHRASE,
+      });
+      for (const op of operations) builder.addOperation(op);
+      const tx = builder.setTimeout(60).build();
+      const keys = new Map([sourceKp, ...signers].map((k) => [k.publicKey(), k]));
+      tx.sign(...keys.values());
+      const sent = await server.sendTransaction(tx);
+      if (sent.status === 'TRY_AGAIN_LATER') throw retryableError('RPC asked to try again later');
+      if (sent.status === 'ERROR') {
+        const code = sent.errorResult?.result?.type || 'rejected';
+        if (RETRYABLE_TX_RESULTS.has(code)) throw retryableError(`transaction rejected (${code})`);
+        return { ok: false, sent: false, error: { message: `transaction rejected (${code})` } };
+      }
+      const final = await pollTx(server, sent.hash, tx);
+      const ok = final.status === 'SUCCESS';
+      return { ok, sent: true, hash: sent.hash, ...(ok ? {} : { failedOnChain: true, error: { message: 'transaction failed on chain' } }) };
+    }),
+  );
+}
+
+// ------------------------------------------- refusals, on the record
+
+/** What a call needs from the ledger, learned by simulating a version that is allowed. */
+export async function recordResources(server, sourcePublic, contractId, fn, args) {
+  return retryTransient(async () => {
+    const tx = new TransactionBuilder(await getAccount(server, sourcePublic), {
+      fee: INCLUSION_FEE,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    })
+      .addOperation(new Contract(contractId).call(fn, ...args))
+      .setTimeout(60)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`could not record ${fn}: ${describeSimError(sim).message}`);
+    return sim.transactionData.build();
+  });
+}
+
+/**
+ * Send a call that the contract will refuse, so the refusal is on Stellar as
+ * a failed transaction. For the judge pages only: normally an action that
+ * will fail is never sent. `resources` comes from recordResources, because a
+ * refused call cannot be simulated. Returns the reasons Stellar gave.
+ */
+export async function sendRefused(server, sourceKp, contractId, fn, args, resources, names = {}) {
+  return inTurn(sourceKp.publicKey(), () =>
+    retryTransient(async () => {
+      const call = new Contract(contractId).call(fn, ...args);
+      const invocation = new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+          new xdr.InvokeContractArgs({
+            contractAddress: Address.fromString(contractId).toScAddress(),
+            functionName: fn,
+            args,
+          }),
+        ),
+        subInvocations: [],
+      });
+      const auth = [
+        new xdr.SorobanAuthorizationEntry({
+          credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+          rootInvocation: invocation,
+        }),
+      ];
+      const builder = new TransactionBuilder(await getAccount(server, sourceKp.publicKey()), {
+        fee: INCLUSION_FEE,
+        networkPassphrase: NETWORK_PASSPHRASE,
+      });
+      const plain = new TransactionBuilder(await getAccount(server, sourceKp.publicKey()), { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+        .addOperation(call)
+        .setTimeout(60)
+        .build();
+      const tx = builder
+        .addOperation(Operation.invokeHostFunction({ func: plain.operations[0].func, auth }))
+        .setSorobanData(resources)
+        .setTimeout(60)
+        .build();
+      tx.sign(sourceKp);
+      const sent = await server.sendTransaction(tx);
+      if (sent.status === 'TRY_AGAIN_LATER') throw retryableError('RPC asked to try again later');
+      if (sent.status === 'ERROR') {
+        const code = sent.errorResult?.result?.type || 'rejected';
+        if (RETRYABLE_TX_RESULTS.has(code)) throw retryableError(`transaction rejected (${code})`);
+        throw new Error(`the refused call was not accepted for sending (${code})`);
+      }
+      const final = await pollTx(server, sent.hash, tx);
+      if (final.status !== 'FAILED') throw new Error(`${fn} was expected to be refused, but it went through: ${sent.hash}`);
+      return { hash: sent.hash, link: txLink(sent.hash), ...explainFailure(final.diagnosticEventsXdr || [], names) };
+    }),
+  );
+}
+
+const RULES = {
+  Flagged: 'The buyer is on the warning list, so the pocket stopped.',
+  OldList: 'The list was not confirmed in the last hour, so the pocket stopped.',
+  WrongState: 'The pocket is not in a state that allows this.',
+};
+
+/**
+ * Plain-word steps from the events Stellar recorded for a failed transaction.
+ * `names` maps addresses to words, like { [pocket]: 'the pocket' }.
+ */
+export function explainFailure(events, names = {}) {
+  const nameOf = (id) => names[id] || `contract ${id.slice(0, 6)}…`;
+  const steps = [];
+  let reason = null;
+  let rule = null;
+  for (const item of events) {
+    const { topics, data } = item.event.body.value;
+    const [kind, detail, fn] = topics.map((x) => scValToNative(x));
+    if (kind === 'fn_call') {
+      steps.push(`${cap(nameOf(StrKey.encodeContract(Buffer.from(detail))))} was called: ${fn}.`);
+    } else if (kind === 'fn_return' && detail === 'look') {
+      const look = scValToNative(data);
+      steps.push(look.flagged ? `The list answered: flagged, reason ${look.reason}.` : 'The list answered: not flagged.');
+    } else if (kind === 'error' && !reason) {
+      const said = [scValToNative(data)].flat(2).filter((x) => typeof x === 'string');
+      const code = detail?.type === 'contract' ? Number(detail.code) : null;
+      if (said.some((s) => /unauthorized function call/i.test(s))) {
+        rule = 'NotSigned';
+        reason = `Only the owner may do this. ${cap(nameOf(said.find((s) => /^[GC][A-Z2-7]{55}$/.test(s)) || ''))} did not sign.`;
+      } else if (said.some((s) => /deauthorized/i.test(s))) {
+        rule = 'Frozen';
+        reason = 'The coin’s company froze this address, so the coin refused to move.';
+      } else if (code !== null && POCKET_ERRORS[code]) {
+        rule = POCKET_ERRORS[code];
+        reason = `${RULES[rule] || 'The pocket refused.'} (rule: ${rule})`;
+      } else {
+        reason = said[0] || 'The contract refused.';
+      }
+    }
+  }
+  if (reason) steps.push(reason);
+  steps.push('Stellar recorded the transaction as failed. No money moved.');
+  return { reason: reason || 'The contract refused.', rule, steps };
+}
+
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // --------------------------------------------------------------- deploying
 
@@ -584,11 +776,16 @@ async function deploySacOnce(server, issuerKp, asset) {
 
 // ------------------------------------------------- which pocket did a tx touch
 
+/** The transaction inside an envelope, without its fee bump if it has one. */
+export function openEnvelope(envelopeXdr) {
+  const parsed = TransactionBuilder.fromXDR(envelopeXdr, NETWORK_PASSPHRASE);
+  return parsed.innerTransaction ?? parsed;
+}
+
 /** The contract calls a transaction makes directly: [{ contract, fn, args }]. */
 export function contractCallsIn(envelopeXdr) {
-  const parsed = TransactionBuilder.fromXDR(envelopeXdr, NETWORK_PASSPHRASE);
-  const tx = parsed.innerTransaction ?? parsed; // unwrap a fee bump
-  return tx.operations
+  return openEnvelope(envelopeXdr)
+    .operations
     .filter((op) => op.type === 'invokeHostFunction' && op.func.type === 'hostFunctionTypeInvokeContract')
     .map((op) => {
       const call = op.func.invokeContract;

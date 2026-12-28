@@ -76,9 +76,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
   }
 
   async function readPocket(pocket: string): Promise<PocketRead> {
-    let r = await getPocket(pocket);
-    if (r.status.buyer) r = await getPocket(pocket, r.status.buyer);
-    return r;
+    return getPocket(pocket);
   }
 
   async function load(): Promise<void> {
@@ -226,7 +224,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
           h('span', null, h('strong', null, 'My Freighter wallet'), ' — you sign in Freighter (set it to Testnet)'),
         ),
       ),
-      mode === 'wallet' ? walletBar() : testAccountNote(cfg, 'The test owner account is signed by the local server. Use it to try spending in one press.'),
+      mode === 'wallet' ? walletBar() : testAccountNote(cfg, 'The test owner account is signed by the KNOCK server. Use it to try spending in one press.'),
     );
 
     if (loading) {
@@ -257,7 +255,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
         empty = card(
           'No accepted money to spend yet',
           h('p', null, 'Only accepted payments can be spent — and only while that buyer is not on the test list and the list is fresh.'),
-          h('div', { class: 'row gap wrap' }, h('a', { href: '#/pockets', class: 'btn btn-primary' }, 'See pockets'), h('a', { href: '#/', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
+          h('div', { class: 'row gap wrap' }, h('a', { href: '#/pockets', class: 'btn btn-primary' }, 'See pockets'), h('a', { href: '#/new', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
         );
       }
       mount(

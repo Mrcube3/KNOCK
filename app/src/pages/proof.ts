@@ -21,6 +21,7 @@ import {
   listSummaryCard,
   mount,
   noteCard,
+  pocketProblem,
   short,
   stateBadge,
 } from '../ui';
@@ -54,7 +55,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
         'red',
         'This proof link has no valid pocket address',
         h('p', null, 'A proof link looks like #/proof/<pocket address>?deal=<deal data>&tx=<transaction hash>.'),
-        h('p', null, h('a', { href: '#/', class: 'btn btn-primary' }, 'Go to New deal')),
+        h('p', null, h('a', { href: '#/new', class: 'btn btn-primary' }, 'Go to New deal')),
       ),
     );
     return;
@@ -76,8 +77,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
   let data: PocketRead | null = null;
   let loadErr: string | null = null;
   try {
-    let r = await getPocket(pocket);
-    if (r.status.buyer) r = await getPocket(pocket, r.status.buyer);
+    const r = await getPocket(pocket);
     data = r;
   } catch (e) {
     loadErr = errorText(e);
@@ -101,7 +101,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     mount(
       root,
       h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Proof'))),
-      card(null, callout('red', 'Could not read this pocket', h('p', null, loadErr || 'no data'))),
+      card(null, pocketProblem(loadErr || 'no data')),
     );
     return;
   }
@@ -199,6 +199,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
   // ----------------------------------------------------------- pocket card
   const pocketRows: [string, any][] = [
     ['Pocket contract', h('code', { class: 'wrap' }, pocket)],
+    ['Runs KNOCK’s fixed pocket code', badge('green', 'YES, checked on Stellar')],
     ['Owner', addrAnchor(cfg, st.owner)],
     ['State', stateBadge(st.state, st.expired)],
     ['Price fixed at creation', fmtAmount(st.price)],
@@ -288,7 +289,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
   let txBody: HTMLElement[] = [];
   if (!txParam) {
     txBody = [
-      h('p', { class: 'hint' }, 'No transaction hash in this link. Paste one below to ask Stellar Horizon whether it exists and succeeded.'),
+      h('p', { class: 'hint' }, 'No transaction hash in this link. Paste one below to ask Stellar whether it exists and succeeded.'),
     ];
   } else if (txErr) {
     txBody = [callout('red', 'Could not check that transaction', h('p', null, txErr))];
@@ -297,7 +298,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
       callout(
         'red',
         'No transaction with this hash was found',
-        h('p', null, 'Either the hash is wrong or the transaction has not reached Horizon yet. Nothing is proven by this link until the transaction is found.'),
+        h('p', null, 'Either the hash is wrong or the transaction has not reached Stellar yet. Nothing is proven by this link until the transaction is found.'),
         h('p', { class: 'mono-line' }, h('code', { class: 'wrap' }, txParam)),
       ),
     ];
@@ -328,18 +329,18 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
         ['Transaction hash', h('code', { class: 'wrap' }, txCheck.hash)],
         ['Successful', badge(ok ? 'green' : 'red', ok ? 'YES' : 'NO')],
         ['Ledger', txCheck.ledger ? String(txCheck.ledger) : '—'],
-        ['Time (Horizon)', txCheck.createdAt || '—'],
+        ['Time', txCheck.createdAt || '—'],
         ['Source account', h('code', { class: 'wrap' }, txCheck.sourceAccount || '—')],
         ['Operations', txCheck.operationCount !== undefined ? String(txCheck.operationCount) : '—'],
         ['Explorer', h('a', { href: txCheck.link, target: '_blank', rel: 'noopener noreferrer', class: 'tx-link' }, txCheck.link)],
       ]),
-      h('p', { class: 'hint' }, 'Read from Stellar Horizon just now. The contract calls inside the transaction are compared with this pocket’s address.'),
+      h('p', { class: 'hint' }, 'Read from Stellar just now. The contract calls inside the transaction are compared with this pocket’s address.'),
     ];
   }
 
   const txCard = card(
     'Check 3 — the transaction',
-    h('p', null, 'A transaction link opens Stellar Expert. This page also asks Stellar Horizon whether the transaction exists, succeeded and touched this pocket.'),
+    h('p', null, 'A transaction link opens Stellar Expert. This page also asks Stellar whether the transaction exists, succeeded and touched this pocket.'),
     ...txBody,
     txForm,
     txFormError,
@@ -388,6 +389,15 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
       h('p', null, 'Shows: the note written by the pocket contract and its Stellar dates; that the deal text in this link hashes to the fingerprint fixed in the pocket; and whether a transaction exists, succeeded and belongs to this pocket.'),
       h('p', null, 'Public on-chain: pocket address, owner, buyer (if paid), amounts and times. Off-chain: the deal text and secret — they exist only in links the owner chooses to share, after #. This page never sends them to the server.'),
       h('p', null, 'Share a proof link only as far as you choose: the deal part after # reveals the deal text and secret; the tx part adds a transaction to check.'),
+    ),
+    card(
+      'Keep a copy',
+      h('p', null, 'This shows what was recorded and when. It does not prove that the deal is true or that the money was clean.'),
+      h('p', { class: 'hint' }, dealParam && linkDeal
+        ? 'Who can open this proof: anyone who has this link. It contains the deal text, so share it only with people who may read it.'
+        : 'This link does not contain the deal text. Anyone who has it can see the public record only.'),
+      h('p', { class: 'mono-line print-only' }, location.href),
+      h('button', { type: 'button', class: 'btn', 'data-testid': 'print-proof', onclick: () => window.print() }, 'Print or save as PDF'),
     ),
     h('div', { class: 'card card-quiet' }, links),
     h('p', { class: 'hint' }, `Pocket ${short(pocket, 8)} · explorer links open Stellar Expert.`),

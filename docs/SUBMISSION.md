@@ -6,7 +6,7 @@ KNOCK — a wallet with a door
 
 ## One line
 
-Money waits at the door until you say yes, so nobody can drop stolen money into the money you spend.
+Money waits at the door until you say yes, and each payment you accept gets its own pocket, so one bad payment cannot stop all your money.
 
 ## Track / hackathon
 
@@ -15,7 +15,8 @@ Stellar Hacks: Full Orbit (DoraHacks), closes Tuesday 29 December 2026, 20:00 UT
 ## Links
 
 - Public code: `https://github.com/Mrcube3/KNOCK`
-- Run it: `npm install && npm run deploy && npm start`, then open `http://127.0.0.1:8787`
+- Live link: add it after the site is online
+- Run it: `npm install && npm run demo`, then open `http://127.0.0.1:8787` (Node 22.18 or newer, no Rust)
 - Network: Stellar **testnet only**
 
 ## Problem
@@ -56,17 +57,18 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 ## What works (with evidence)
 
-- Three Soroban contracts with **48 local tests** passing: 10 list, 30 pocket (including all attack tests and a 3,600-action random test), 8 factory.
-- Real testnet deploy script (`npm run deploy`) that rebuilds, redeploys and runs accepted, refused and flagged-later flows.
-- Seven pages: New deal, Buyer page, At the door, Pockets, Spend, Proof, Try to break it (judge page with six one-press steps).
-- Playwright browser tests on testnet: **8 passed**, covering the buyer and owner flow, refusal, flagged buyer (plain accept refused, "accept anyway" behind a second step), tampered deal link, zero price, the full judge run, recovering from an old list, and proof links that point to the wrong transaction.
-- Proof page re-hashes the deal text in the browser, compares it with the on-chain fingerprint, shows the dated note, and checks on Horizon that a transaction succeeded and belongs to this pocket.
-- Technical write-up and all outputs: `docs/STATUS.md`, `docs/EVIDENCE.md`, `docs/DECISIONS.md`.
+- **Same stolen money, two shops:** one press on testnet. After a freeze, the ordinary shop can spend 0 of 1500 and the KNOCK shop 1000 of 1500.
+- **Fake links are refused:** the page reads the pocket's code from Stellar itself before anyone can pay.
+- **Refused attacks are on Stellar** as failed transactions, with the reason.
+- Three Soroban contracts with **48 tests**, including every attack and 3,600 random actions.
+- Browser tests on testnet for the whole sale, the judge page, fake links, two visitors at once and the two shops.
+- Setup without Rust, with one command.
+- Outputs: `docs/EVIDENCE.md`. Choices: `docs/DECISIONS.md`.
 
 ## What is simulated / limits (be honest)
 
 - Testnet only. No mainnet, no real money.
-- **Test dollars** `KNOCKUSD` are our own test token with a throwaway issuer; no real value. XLM is not supported.
+- Both test coins are ours and have no value. We also play the company that freezes one of them.
 - The **stolen-money list is made up** with our own throwaway test accounts; no real people or real wallet addresses.
 - Throwaway test accounts and the judge page are signed by the local server with throwaway testnet keys; labelled on screen.
 - Freighter wallet path is written and calls the real Freighter API, not exercised end-to-end in automated tests.
@@ -82,6 +84,10 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 - **CaseFreeze** is a public record of freezes after they happen.
 - **Icewrit** helps validators prepare and check a freeze.
 - **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each accepted payment gets a dated note and its own address.
+
+## How AI was used
+
+AI coding assistants helped write, test and review the code and the documents. The idea, the rules and the decisions are the owner's. KNOCK itself has no AI in it.
 
 ## Team
 

@@ -1,5 +1,6 @@
-// Browser side of the local server API. The server never exposes any secret;
+// Browser side of the KNOCK server API. The server never exposes any secret;
 // it returns chain reads, prepared transactions and labelled test actions.
+import { requirePocketCode } from './pocketCheck';
 
 export interface DeployFlows {
   accepted: { pocket: string; deal: { what: string; price: string; coin: string; lastDay: number; secret: string }; fingerprint: string; txs: Record<string, string>; pagePaths: Record<string, string> };
@@ -12,18 +13,18 @@ export interface DeployFlows {
 
 export interface Config {
   network: 'testnet';
+  networkReset: boolean;
   networkPassphrase: string;
   rpcUrl: string;
-  horizonUrl: string;
   explorer: string;
   contracts: { pocketWasmHash: string; listWasmHash: string; factoryWasmHash: string; list: string; factory: string; testDollar: string };
-  links: { list: string; factory: string; testDollar: string };
   testDollar: { code: string; issuer: string; contract: string; decimals: number; label: string };
-  accounts: Record<string, string>;
+  demoCoin: { code: string; issuer: string; contract: string; label: string };
+  fakePocket: { label: string; contract: string; copiedFrom: string; codeHash: string; buyerPath: string };
   keepers: { name: string; publicKey: string }[];
   testAccounts: Record<'owner' | 'buyer1' | 'buyer2' | 'thief' | 'merchant', { label: string; publicKey: string }>;
+  maxTestPrice: string;
   flows: DeployFlows;
-  generatedAt: string;
   demoAccountsNote: string;
 }
 
@@ -199,7 +200,7 @@ export async function apiGet<T>(path: string): Promise<T> {
   try {
     res = await fetch(path, { headers: { accept: 'application/json' } });
   } catch {
-    throw new ApiError(0, 'Cannot reach the local KNOCK server. Is it running?');
+    throw new ApiError(0, 'Cannot reach the KNOCK server. Is it running?');
   }
   return parse<T>(res);
 }
@@ -213,24 +214,62 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, 'Cannot reach the local KNOCK server. Is it running?');
+    throw new ApiError(0, 'Cannot reach the KNOCK server. Is it running?');
   }
   return parse<T>(res);
 }
 
-export const getPocket = (pocket: string, lookFor?: string | null): Promise<PocketRead> => {
-  const q = lookFor ? `?lookFor=${encodeURIComponent(lookFor)}` : '';
-  return apiGet<PocketRead>(`/api/pocket/${encodeURIComponent(pocket)}${q}`);
-};
+/**
+ * Read one pocket. The page first asks Stellar itself whether the address runs
+ * KNOCK's pocket code; the server makes its own check too. Either one failing
+ * means nothing is shown and nothing can be paid.
+ */
+export async function getPocket(pocket: string): Promise<PocketRead> {
+  const { rpcUrl } = await getConfig();
+  await requirePocketCode(rpcUrl, pocket);
+  return apiGet<PocketRead>(`/api/pocket?address=${encodeURIComponent(pocket)}`);
+}
 
-export interface LookRead {
-  look: Look;
+export interface TestLooks {
+  ready: boolean;
+  looks: Record<'buyer1' | 'buyer2' | 'thief', Look> | null;
   list: { version: number; confirmed: number };
   now: number;
 }
+export const getTestLooks = (): Promise<TestLooks> => apiGet<TestLooks>('/api/test/looks');
 
-export const getLook = (address: string): Promise<LookRead> =>
-  apiGet<LookRead>(`/api/look?address=${encodeURIComponent(address)}`);
+export interface Today {
+  total: number;
+  complete: boolean;
+  listIsOld: boolean;
+  groups: Record<'waiting' | 'accepted' | 'refused' | 'stopped', string[]>;
+  sums: Record<'waiting' | 'accepted' | 'stopped' | 'spendable', string>;
+}
+export const getToday = (owner: string): Promise<Today> => apiGet<Today>(`/api/today?owner=${encodeURIComponent(owner)}`);
+
+export interface ShopsRun {
+  id: string;
+  stage: 'preparing' | 'ready' | 'freezing' | 'spending' | 'done' | 'failed';
+  progress: string[];
+  preparedAt: string | null;
+  pressedAt?: string;
+  finishedAt?: string;
+  error: string | null;
+  result: {
+    total: string;
+    ordinary: { address: string; holds: string; canSpend: string; paidIn: string; freezeTx: string; payTx: string; reason: string };
+    knock: {
+      owner: string;
+      canSpend: string;
+      paidSupplier: string;
+      freezeTx: string;
+      pockets: { address: string; frozen: boolean; spent: string; left: string; accepted: number; payTx: string; reason: string | null; steps: string[] | null; proof: string }[];
+    };
+  } | null;
+}
+export const shopsPress = (): Promise<ShopsRun> => apiPost<ShopsRun>('/api/shops/press', {});
+export const shopsState = (run: string): Promise<ShopsRun> => apiGet<ShopsRun>(`/api/shops/state?run=${encodeURIComponent(run)}`);
+export const recordedShops = (): Promise<ShopsRun> => apiGet<ShopsRun>('/api/shops/recorded');
 
 /** Pockets of one owner, newest first (page 0 holds the newest pockets). */
 export const getPockets = (owner: string, page = 0, pageSize = 20): Promise<PocketPage> =>
@@ -240,9 +279,9 @@ export const getBalance = (address: string): Promise<Balance> =>
   apiGet<Balance>(`/api/balance?address=${encodeURIComponent(address)}`);
 
 export const getTx = (hash: string, pocket: string): Promise<TxCheck> =>
-  apiGet<TxCheck>(`/api/tx/${encodeURIComponent(hash)}?pocket=${encodeURIComponent(pocket)}`);
+  apiGet<TxCheck>(`/api/tx?hash=${encodeURIComponent(hash)}&pocket=${encodeURIComponent(pocket)}`);
 
-/** Test keeper 1 confirms the made-up test list is fresh (signed by the local server). */
+/** Test keeper 1 confirms the made-up test list is fresh (signed by the KNOCK server). */
 export const confirmTestList = (): Promise<ActionResult> => apiPost<ActionResult>('/api/test/keeper-confirm', {});
 
 export interface Prepared {

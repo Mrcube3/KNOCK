@@ -1,4 +1,13 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+
+/** The refusal links to a transaction that Stellar itself reports as failed. */
+async function expectFailedOnStellar(page: Page, refusal: Locator): Promise<void> {
+  const hash = (await refusal.locator('a.tx-link').textContent())?.trim() || '';
+  expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  const { rpcUrl } = await (await page.request.get('/api/config')).json();
+  const answer = await page.request.post(rpcUrl, { data: { jsonrpc: '2.0', id: 1, method: 'getTransaction', params: { hash } } });
+  expect((await answer.json()).result.status).toBe('FAILED');
+}
 
 // The whole "Try to break it" run: every step is a Stellar testnet
 // transaction with test accounts. One test drives the six steps
@@ -9,7 +18,7 @@ test.describe('Judge page — try to break it, in order', () => {
     await page.goto('/#/judge');
     await expect(page.getByRole('heading', { name: 'Try to break it' })).toBeVisible();
     await expect(page.getByText('Every step is a transaction on Stellar testnet')).toBeVisible();
-    await expect(page.getByText('All accounts are disposable test accounts signed by the local server').first()).toBeVisible();
+    await expect(page.getByText('All accounts are disposable test accounts signed by the KNOCK server').first()).toBeVisible();
     await expect(page.getByText('Stellar testnet · demo accounts').first()).toBeVisible();
 
     // Start: creates three pockets, confirms the list, flags the test thief.
@@ -35,10 +44,10 @@ test.describe('Judge page — try to break it, in order', () => {
     await page.getByTestId('step-thief-refuse').click();
     const refuseDetail = page.getByTestId('detail-thief-refuse');
     await expect(refuseDetail).toBeVisible({ timeout: 120_000 });
-    await expect(refuseDetail.getByTestId('refusal-text')).toContainText('Flagged (pocket contract error 4)');
+    await expect(refuseDetail.getByTestId('refusal-text')).toContainText('The buyer is on the warning list');
     const refusedCallout = refuseDetail.locator('.callout-amber');
-    await expect(refusedCallout).toContainText('simulation only, nothing was sent');
-    await expect(refusedCallout.locator('a.tx-link')).toHaveCount(0);
+    await expect(refusedCallout).toContainText('recorded on Stellar as a failed transaction');
+    await expectFailedOnStellar(page, refusedCallout);
     await expect(pocketC).toContainText('returned');
     await expect(pocketC).toContainText('0.00 test dollars');
     await expect(pocketC).toContainText('none — nothing accepted');
@@ -54,16 +63,17 @@ test.describe('Judge page — try to break it, in order', () => {
     await expect(pocketA).toContainText('warned: no');
     // The note line does not say "accepted anyway".
     await expect(pocketA.locator('dd').filter({ hasText: 'from buyer 1' })).not.toContainText('accepted anyway');
-    await expect(cleanDetail.locator('a.tx-link')).toHaveCount(2);
+    await expect(cleanDetail.locator('a.tx-link')).toHaveCount(3);
+    await expect(cleanDetail.getByTestId('refusal-text')).toContainText('Only the owner may do this');
+    await expectFailedOnStellar(page, cleanDetail.locator('.callout-amber'));
 
     // Step 4: flag buyer 1 later. Pocket A's spend is refused and its note is
     // unchanged; pocket B's separate buyer still pays and the owner spends 10.
     await page.getByTestId('step-flag-later').click();
     const flagDetail = page.getByTestId('detail-flag-later');
     await expect(flagDetail).toBeVisible({ timeout: 180_000 });
-    await expect(flagDetail.getByTestId('refusal-text')).toContainText('Flagged (pocket contract error 4)');
-    await expect(flagDetail.locator('.callout-amber')).toContainText('simulation only, nothing was sent');
-    await expect(flagDetail.locator('.callout-amber a.tx-link')).toHaveCount(0);
+    await expect(flagDetail.getByTestId('refusal-text')).toContainText('The buyer is on the warning list');
+    await expectFailedOnStellar(page, flagDetail.locator('.callout-amber'));
     await expect(pocketA).toContainText('buyer on the test list (reason 2)');
     await expect(pocketA).toContainText('accepted');
     await expect(pocketA).toContainText('from buyer 1 · 25.00 test dollars');

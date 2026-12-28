@@ -245,6 +245,29 @@ export function spinnerButton(text: string, classNames = 'btn btn-primary'): HTM
   return h('button', { type: 'button', class: classNames }, text);
 }
 
+/** Shown when a pocket could not be read, or is not a pocket at all. */
+export function pocketProblem(message: string): HTMLElement {
+  const fake = message.includes('Do not pay') || message.includes('could not check');
+  return callout(
+    'red',
+    fake ? message : 'Could not read this pocket',
+    fake
+      ? h('p', { 'data-testid': 'not-a-pocket' }, 'This page asked Stellar which code this address runs. Only an address that runs KNOCK’s own pocket code can be paid here.')
+      : h('p', null, message),
+  );
+}
+
+export function coinName(cfg: Config, coin: string): string {
+  return coin === cfg.demoCoin.contract ? `demo dollars (${cfg.demoCoin.code})` : `test dollars (${cfg.testDollar.code})`;
+}
+
+export function ago(sec: number, now: number): string {
+  const minutes = Math.max(0, Math.floor((now - sec) / 60));
+  if (minutes < 1) return 'less than a minute ago';
+  if (minutes < 120) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  return `${Math.floor(minutes / 60)} hours ago`;
+}
+
 // ------------------------------------------------------------- link boxes
 
 export function linkBox(title: string, href: string, note?: string): HTMLElement {
@@ -377,7 +400,7 @@ export function listSummaryCard(status: PocketStatus, look: Look | null, list: {
       ? h(
           'p',
           { class: 'hint' },
-          `List version ${list.version}, last confirmed ${fmtDate(list.confirmed)}.`,
+          `List version ${list.version}, last confirmed ${ago(list.confirmed, now)}. It must be less than one hour old to accept or spend.`,
         )
       : null,
   );

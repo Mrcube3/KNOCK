@@ -1,29 +1,6 @@
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export type TestBuyer = 'buyer1' | 'buyer2' | 'thief';
-
-/**
- * Put the made-up test list in a known state before a test:
- * unflag the given clean buyers, flag the given flagged buyers (with the
- * test keepers), then confirm the list fresh so accept/spend work.
- */
-export async function prepareList(
-  request: APIRequestContext,
-  opts: { clean?: TestBuyer[]; flagged?: TestBuyer[] } = {},
-): Promise<void> {
-  const clean = opts.clean ?? ['buyer1', 'buyer2'];
-  const flagged = opts.flagged ?? ['thief'];
-  for (const account of clean) {
-    const r = await request.post('/api/test/unflag', { data: { account } });
-    expect(r.ok(), `unflag ${account}: ${await r.text()}`).toBeTruthy();
-  }
-  for (const account of flagged) {
-    const r = await request.post('/api/test/flag', { data: { account, reason: 1 } });
-    expect(r.ok(), `flag ${account}: ${await r.text()}`).toBeTruthy();
-  }
-  const c = await request.post('/api/test/keeper-confirm', { data: {} });
-  expect(c.ok(), `confirm list: ${await c.text()}`).toBeTruthy();
-}
 
 export interface DealLinks {
   pocket: string;

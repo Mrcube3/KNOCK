@@ -1,54 +1,16 @@
-# KNOCK — video script (2 minutes or less)
+# Video script, under two minutes
 
-Only things that really work. Record on the local app (`npm start`, `http://127.0.0.1:8787`) and Stellar Expert **testnet**. The judge run takes about 1.6 minutes in real time; speed up the waiting between transactions with a time-lapse or jump-cut on screen while saying so ("sped up here"). Never fake or edit a result.
+Record the real pages. If you cut waiting time, say "sped up" on screen. Never edit a result.
 
-Total spoken words: about 260 (≈ 2 minutes at a calm pace). Target length: 1 min 50 s.
+| Time | Screen | Say |
+|---|---|---|
+| 0:00 | First page. Press **Send stolen money to both** | "Same stolen money, two shops. Three buyers pay each shop. One buyer's money was stolen, and the coin's company freezes the address that holds it." |
+| 0:15 | The two results | "The ordinary shop can spend nothing. The KNOCK shop still spends a thousand of fifteen hundred, because every payment has its own pocket." |
+| 0:30 | **New deal**, create it, open the buyer link, pay | "Tunde sells to a stranger. He sends a link. The buyer pays, and the money waits at the door." |
+| 0:50 | At the door. Accept. The note appears | "He sees that the buyer is not on the list, and says yes. Now there is a note, dated by Stellar." |
+| 1:05 | **Open a fake link** | "A thief can copy a link. This fake answers exactly like a real pocket. The page checks its code on Stellar, and paying is off." |
+| 1:20 | **Try to break it**, a refused step, open its Stellar link | "Refused attacks are on Stellar too, with the reason." |
+| 1:35 | The proof page | "It cannot stop a freeze, it is not legal advice, and green never means clean. This is testnet, with our own test coins and a made-up list." |
+| 1:50 | First page | "KNOCK. If trouble comes, one pocket stops, not your whole life." |
 
-## 0:00–0:15 — The problem and the idea
-
-**Screen:** KNOCK home page (`#/` New deal) with the line "KNOCK — a wallet with a door" and the honest footer.
-
-**Voice:**
-"In crypto, anyone can send you money. If it was stolen, your wallet can be frozen even if you did nothing wrong. KNOCK is a wallet with a door: money waits at the door until you say yes. Each accepted payment lives alone at its own address, with a note dated by Stellar."
-
-On-screen caption: *Stellar testnet · test dollars only · demo accounts.*
-
-## 0:15–1:25 — Try to break it (the judge page)
-
-**Screen:** click **Try to break it** (`#/judge`). Press **Start the run**. Time-lapse the ~40 s "Starting…".
-
-**Voice:**
-"Let's try to break it. Start creates three fresh pockets for a test owner account and puts the test thief on the made-up test list."
-
-Press the six buttons in order (time-lapse the waiting; show each green *Done*):
-
-1. **Test thief pays pocket C.** — "The flagged thief pays. The money waits at the door."
-2. **Owner tries Accept, then refuses.** — "The owner tries a plain Accept. The contract refuses — simulation only, nothing sent, no transaction link. So the owner refuses: the money goes back to the thief, and no note is written."
-3. **Buyer 1 pays A, owner accepts.** — "A clean buyer pays pocket A. The owner accepts, and the contract writes the dated note."
-4. **Flag buyer 1, try A, spend from B.** — "Now two keepers flag that buyer. Spending from pocket A is refused, and its note never changes. At the same time, buyer 2 pays pocket B, the owner accepts and spends ten — a separate pocket with a separate buyer still works."
-5. **Return the rest of pocket A.** — "The owner returns what is left to the flagged buyer. It works even while flagged."
-6. **Push 30 to C, accept unknown money.** — "Someone pushes money straight into pocket C, around the door. There is no trusted sender, so it's shown as sender unknown — and the note says sender unknown forever."
-
-## 1:25–1:45 — Proof page
-
-**Screen:** open the proof link for deal 1 (from `deployments/testnet.json`, `flows.accepted.pagePaths.proof`, or from the result box).
-
-**Voice:**
-"On the Proof page, the browser hashes the deal text again and checks it against the fingerprint fixed in the pocket: match. The dated note is here. Stellar Horizon confirms the transaction succeeded and belongs to this pocket. Edit the deal text in the link, and the check says it does not match."
-
-On-screen caption: *This does not stop a freeze and is not legal advice.*
-
-## 1:45–1:50 — Honest close
-
-**Screen:** contract IDs on screen (list `CACGYQ…VOX6K`, factory `CDBCT…XF6VO`, test dollar `CDQVBP…S4AG`) or the Proof page footer.
-
-**Voice:**
-"Testnet only. Test dollars, a made-up list, demo accounts. Green means 'not on this list at this time' — never safe or clean. KNOCK can't stop a freeze, and no court or exchange has agreed to accept the proof. All tests and links are in the README."
-
-## Recording checklist
-
-- [ ] Server running: `npm start`; open `http://127.0.0.1:8787/#/judge`.
-- [ ] Fresh judge run: press **Start**, wait for the ready steps (or reuse a run started just before recording; the page restores it from session storage).
-- [ ] Browser zoom ~90–100%, no other tabs, no `.env` visible anywhere on screen.
-- [ ] Stellar Expert links open testnet (`stellar.expert/explorer/testnet/...`).
-- [ ] Do not show secrets; only public keys, contract IDs and hashes.
+Before recording: `npm start`, wait until `/api/health` shows `shopsReady` of at least 1, close other tabs, and keep `.env` off the screen.

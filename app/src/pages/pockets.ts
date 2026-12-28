@@ -1,8 +1,8 @@
 // Pockets page (#/pockets): the owner's pockets, paged by the factory
 // contract. Each payment lives at its own address; this page shows what is
 // left, any warning, and links to the door / spend / proof pages.
-import type { Config, PocketListItem, PocketPage } from '../api';
-import { getPockets } from '../api';
+import type { Config, PocketListItem, PocketPage, Today } from '../api';
+import { getPockets, getToday } from '../api';
 import { doorLink, proofLink, payLink, spendLink, type Route } from '../router';
 import { findSavedDeal, forgetSavedDeals, getSavedDeals } from '../saved';
 import {
@@ -103,6 +103,47 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
     return connectedWallet();
   }
 
+  let today: Today | null = null;
+  let todayErr = false;
+
+  /** Loaded beside the list, so a slow summary never holds the page back. */
+  async function loadToday(owner: string): Promise<void> {
+    today = null;
+    todayErr = false;
+    try {
+      const t = await getToday(owner);
+      if (owner !== ownerAddress()) return;
+      today = t;
+    } catch {
+      todayErr = true;
+    }
+    paint();
+  }
+
+  function todayCard(): HTMLElement | null {
+    if (todayErr) return card('My door today', callout('amber', 'The summary could not be read', h('p', null, 'The pockets below are still up to date.')));
+    if (!today) return card('My door today', h('p', { class: 'loading' }, 'Counting…'));
+    if (today.total === 0) return null;
+    const { groups, sums } = today;
+    const item = (key: keyof Today['groups'], text: string) =>
+      groups[key].length
+        ? h('details', { class: 'today-item' }, h('summary', null, text), h('ul', { class: 'plain-list' }, groups[key].map((p) => h('li', null, h('a', { href: doorLink(p, findSavedDeal(p)?.fragment) }, findSavedDeal(p)?.deal.what || short(p, 8))))))
+        : h('p', { class: 'today-item' }, text);
+    const n = (k: keyof Today['groups']) => groups[k].length;
+    return h(
+      'section',
+      { class: 'card', 'data-testid': 'door-today' },
+      h('h2', { class: 'card-title' }, 'My door today'),
+      item('waiting', `${n('waiting')} waiting, ${fmtDollars(sums.waiting)}`),
+      item('accepted', `${n('accepted')} accepted, ${fmtDollars(sums.accepted)} in total`),
+      item('refused', `${n('refused')} refused or taken back`),
+      item('stopped', `${n('stopped')} stopped, ${fmtDollars(sums.stopped)}`),
+      h('p', { class: 'today-total' }, 'You can spend ', h('strong', null, `${fmtDollars(sums.spendable)} test dollars`)),
+      today.listIsOld ? h('p', { class: 'hint' }, 'The warning list is old, so money from known buyers is not counted as spendable right now.') : null,
+      !today.complete ? callout('amber', 'This may not be complete', h('p', null, 'Only the newest pockets were counted, or some could not be read.')) : null,
+    );
+  }
+
   async function load(): Promise<void> {
     const owner = ownerAddress();
     if (!owner) {
@@ -113,6 +154,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
     }
     loading = true;
     paint();
+    void loadToday(owner);
     try {
       const r = await getPockets(owner, page, PAGE_SIZE);
       // If this page became empty because a filter changed, step back once.
@@ -319,7 +361,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
             },
             'Refresh',
           ),
-          h('a', { href: '#/', class: 'btn btn-small btn-primary' }, 'New deal'),
+          h('a', { href: '#/new', class: 'btn btn-small btn-primary' }, 'New deal'),
         ),
       );
       body = [
@@ -337,9 +379,10 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
         { class: 'page-head' },
         h('div', null, h('h1', null, 'Pockets'), h('p', { class: 'lead' }, 'One address per accepted payment. See what is left in each pocket — and which buyers are flagged right now.')),
       ),
+      owner ? todayCard() : null,
       modeCard,
-      savedCard,
       ...body,
+      savedCard,
       callout(
         'blue',
         'What green means here',

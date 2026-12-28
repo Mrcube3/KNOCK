@@ -2,14 +2,16 @@
 // green / red / "list is old" and lets the owner accept, refuse, or accept
 // anyway behind a clear second step, then spend or return what is left.
 import type { ActionResult, Config, PocketRead } from '../api';
-import { getPocket, testAction } from '../api';
-import { dealFingerprintHex, decodeDealFragment, type Deal } from '../deal';
+import { getPocket, testAction, testCreate } from '../api';
+import { dealFingerprintHex, decodeDealFragment, encodeDealFragment, randomSecretHex, type Deal } from '../deal';
 import { doorLink, payLink, proofLink, spendLink, type Route } from '../router';
-import { findSavedDeal } from '../saved';
+import { findSavedDeal, rememberDeal } from '../saved';
 import {
   addrAnchor,
+  ago,
   callout,
   card,
+  coinName,
   errorText,
   fmtAmount,
   fmtDate,
@@ -21,6 +23,7 @@ import {
   linkBox,
   mount,
   noteCard,
+  pocketProblem,
   resultView,
   setBusy,
   stateBadge,
@@ -40,7 +43,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         'red',
         'This owner link has no valid pocket address',
         h('p', null, 'An at-the-door link looks like #/door/<pocket address>?deal=<deal data>.'),
-        h('p', null, h('a', { href: '#/', class: 'btn btn-primary' }, 'Go to New deal')),
+        h('p', null, h('a', { href: '#/new', class: 'btn btn-primary' }, 'Go to New deal')),
       ),
     );
     return;
@@ -65,11 +68,49 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
   let confirmAcceptAnyway = false;
   let confirmReturn = false;
   let confirmUnknown = false;
+  let confirmNotMine = false;
+  let newDeal: { pocket: string; fragment: string } | null = null;
+
+  /** Send the money back, then make the same deal again at a new address. */
+  async function replaceDeal(old: Deal): Promise<void> {
+    await act('back', {}, 'The money went back to the person who paid. No note was written.');
+    if (!last?.result.ok) return;
+    const deal: Deal = { ...old, secret: randomSecretHex() };
+    const terms = { deal: dealFingerprintHex(deal), coin: deal.coin, price: deal.price, lastDay: deal.lastDay };
+    const wallet = connectedWallet();
+    const made = sourceMode === 'wallet' && wallet ? await walletAction('create', terms, wallet, cfg.networkPassphrase) : await testCreate(terms);
+    if (made.ok && made.pocket) {
+      rememberDeal(made.pocket, deal, made.txHash || made.hash);
+      newDeal = { pocket: made.pocket, fragment: encodeDealFragment(deal) };
+    } else {
+      last = { result: made, okText: '' };
+    }
+    paint();
+  }
+
+  function notMyBuyer(deal: Deal): HTMLElement {
+    return h(
+      'div',
+      { class: 'second-step' },
+      h('h3', null, 'Not my buyer?'),
+      h('p', { class: 'hint' }, 'Anyone who has the link can pay first, and a pocket takes only one payment.'),
+      !confirmNotMine
+        ? btn('Not my buyer…', 'btn', 'Opening…', 'not-mine-open', async () => {
+            confirmNotMine = true;
+            paint();
+          })
+        : h(
+            'div',
+            { class: 'stack-sm' },
+            h('p', null, 'This sends the money back to the person who paid, and makes a new link with the same deal text.'),
+            btn('Send it back and make a new link', 'btn btn-primary', 'Sending it back, then making a new link…', 'not-mine-confirm', () => replaceDeal(deal)),
+          ),
+    );
+  }
 
   async function load(): Promise<void> {
     try {
-      let r = await getPocket(pocket);
-      if (r.status.buyer) r = await getPocket(pocket, r.status.buyer);
+      const r = await getPocket(pocket);
       data = r;
       loadErr = null;
     } catch (e) {
@@ -133,8 +174,8 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         root,
         card(
           'At the door',
-          callout('red', 'Could not read this pocket', h('p', null, loadErr || 'no data')),
-          h('div', { class: 'row gap wrap' }, h('a', { href: '#/pockets', class: 'btn' }, 'Pockets'), h('a', { href: '#/', class: 'btn' }, 'New deal')),
+          pocketProblem(loadErr || 'no data'),
+          h('div', { class: 'row gap wrap' }, h('a', { href: '#/pockets', class: 'btn' }, 'Pockets'), h('a', { href: '#/new', class: 'btn' }, 'New deal')),
         ),
       );
       return;
@@ -187,7 +228,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         h('div', { class: 'deal-what', 'data-testid': 'door-deal-what' }, displayDeal.what),
         kv([
           ['Price (exact)', fmtAmount(st.price)],
-          ['Coin', h('span', null, 'test dollars (KNOCKUSD) · ', h('code', { class: 'wrap' }, st.coin))],
+          ['Coin', h('span', null, `${coinName(cfg, st.coin)} · `, h('code', { class: 'wrap' }, st.coin))],
           ['Last day', fmtDate(st.last_day)],
           ['Deal fingerprint', h('code', { class: 'wrap' }, st.deal)],
         ]),
@@ -288,7 +329,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
             },
           }),
           h('span', null, h('strong', null, 'Test owner account'), ' — server signs'),
-          h('code', { class: 'wrap small' }, st.owner),
+          h('code', { class: 'wrap small' }, cfg.testAccounts.owner.publicKey),
         ),
         h(
           'label',
@@ -316,7 +357,12 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
                 ? h('p', { class: 'hint' }, 'Connect the owner’s Freighter wallet to unlock owner actions.')
                 : h('p', { class: 'hint' }, 'This is the owner wallet. Freighter asks you to approve each owner action.'),
           ]
-        : testAccountNote(cfg, 'The test owner account is signed by the local server for demos. Never send real money to it.'),
+        : [
+            testAccountNote(cfg, 'Your test owner is signed by the KNOCK server for demos. Never send real money to it.'),
+            st.owner !== cfg.testAccounts.owner.publicKey
+              ? callout('amber', 'This pocket belongs to someone else', h('p', null, 'Your test owner is not the owner of this pocket, so accepting, refusing and spending will not work from this browser.'))
+              : null,
+          ],
     );
 
     // ------------------------------------------------------- action panels
@@ -339,6 +385,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
           st.expired
             ? callout('amber', 'Past the last day', h('p', null, 'The last day has passed. An unpaid pocket closes: accepting is refused and the buyer can take the money back. Refusing returns it now.'))
             : null,
+          fresh ? h('p', { class: 'hint', 'data-testid': 'list-age' }, `The warning list was confirmed ${ago(data.list.confirmed, now)}.`) : null,
           flagged
             ? callout('red', 'This buyer is on the test list', h('p', null, `Reason code ${data.look?.reason}. A plain Accept will be refused by the contract. You may still refuse and return the money. Accepting anyway is possible only behind the second step below, and the note will record the warning forever.`))
             : null,
@@ -399,6 +446,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
                       ),
               )
             : null,
+          displayDeal ? notMyBuyer(displayDeal) : null,
           buyerLink
             ? linkBox('Buyer link (share this with the buyer)', buyerLink, 'The buyer sees the deal, pays, or takes the money back before you accept. The part after # carries the deal text and secret.')
             : null,
@@ -602,6 +650,13 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         stateBadge(st.state, st.expired),
       ),
       topResult,
+      newDeal
+        ? card(
+            'Your new link is ready',
+            linkBox('New buyer link', fullUrl(payLink(newDeal.pocket, newDeal.fragment)), 'Same deal, new address. Send it only to your buyer. The old link no longer takes payments.'),
+            h('a', { href: doorLink(newDeal.pocket, newDeal.fragment), class: 'btn btn-primary', 'data-testid': 'new-door' }, 'Open the new door'),
+          )
+        : null,
       actionBlocks[0] || null,
       dealCard,
       lookCard,

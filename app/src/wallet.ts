@@ -1,5 +1,5 @@
 // Wallet connection (Freighter, testnet) and clearly-labelled throwaway test
-// account actions signed by the local server.
+// account actions signed by the KNOCK server.
 import { requestAccess, signTransaction } from '@stellar/freighter-api';
 import type { ActionResult, Config } from './api';
 import { apiPost, prepareTx, submitTx, loadSession, saveSession } from './api';

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Rebuild everything, deploy all three contracts + our test dollar to Stellar
-// TESTNET, run the example payment flows and write deployments/testnet.json.
+// Deploy all three contracts and our test dollar to Stellar TESTNET, run the
+// example payments and write deployments/. Uses the built contracts in
+// contracts/wasm, so Rust is not needed. `--build` compiles them first.
 // Testnet only. Keys are throwaway keys kept in .env (git-ignored).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { deployDemo } from './deploy-demo.mjs';
 import * as C from './lib/chain.mjs';
 import { dealFingerprintHex, encodeDealFragment, randomSecretHex } from './lib/deal.mjs';
 
@@ -40,8 +42,10 @@ async function readLook(server, deployerPub, list, who) {
 }
 
 async function main() {
-  log('KNOCK testnet deploy — rebuilding contracts first');
-  execFileSync('bash', [join(C.ROOT, 'scripts/build-contracts.sh')], { stdio: 'inherit' });
+  if (process.argv.includes('--build')) {
+    log('Compiling the contracts...');
+    execFileSync('bash', [join(C.ROOT, 'scripts/build-contracts.sh')], { stdio: 'inherit' });
+  }
 
   const { env, made } = C.ensureThrowawayKeys();
   if (made.length) log(`Created ${made.length} missing throwaway testnet key(s) in .env (values not printed).`);
@@ -60,11 +64,15 @@ async function main() {
   }
 
   // 2. Upload wasm and deploy list, factory and test dollar.
-  const wasmDir = join(C.ROOT, 'contracts', 'target', 'wasm32v1-none', 'release');
+  const wasmDir = join(C.ROOT, 'contracts', 'wasm');
   const pocketWasm = readFileSync(join(wasmDir, 'knock_pocket.wasm'));
   const listWasm = readFileSync(join(wasmDir, 'knock_list.wasm'));
   const factoryWasm = readFileSync(join(wasmDir, 'knock_factory.wasm'));
   const sha = (b) => createHash('sha256').update(b).digest('hex');
+  const expected = readFileSync(join(wasmDir, 'SHA256SUMS'), 'utf8');
+  for (const [name, wasm] of Object.entries({ pocket: pocketWasm, list: listWasm, factory: factoryWasm })) {
+    if (!expected.includes(`${sha(wasm)}  knock_${name}.wasm`)) throw new Error(`contracts/wasm/knock_${name}.wasm does not match SHA256SUMS`);
+  }
   log(`WASM SHA-256: pocket ${sha(pocketWasm)} list ${sha(listWasm)} factory ${sha(factoryWasm)}`);
 
   const deployer = kp.DEPLOYER_SECRET;
@@ -108,7 +116,7 @@ async function main() {
   // 3. Trustlines and test dollars for the judge accounts.
   log('Setting up trustlines and minting test dollars for judge test accounts...');
   for (const name of ['JUDGE_BUYER1_SECRET', 'JUDGE_BUYER2_SECRET', 'JUDGE_THIEF_SECRET', 'JUDGE_MERCHANT_SECRET']) {
-    await C.ensureTruslineFor(kp[name], asset);
+    await C.ensureTrustlineFor(kp[name], asset);
     const m = must(
       await C.invokeAs(server, issuer, coin, 'mint', [C.argAddress(pub[name]), C.argI128(dollars(1000))]),
       `mint test dollars to ${name}`,
@@ -398,6 +406,9 @@ async function main() {
   log(`  accepted flow txs: ${Object.values(deployments.flows.accepted.txs).map(C.txLink).join(' ')}`);
   log(`  flagged-later still pays txs: ${Object.values(deployments.flows.flaggedLater.stillPays.txs).map(C.txLink).join(' ')}`);
   log('Wrote deployments/testnet.json');
+  await deployDemo(log);
+  log('Recording one two-shops run, shown only if a live one ever fails...');
+  execFileSync(process.execPath, [join(C.ROOT, 'scripts/record-shops.mjs')], { stdio: 'inherit' });
 }
 
 main().catch((e) => {

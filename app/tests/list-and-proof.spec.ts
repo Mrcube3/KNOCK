@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { acceptCleanPayment, createDealViaPage, payAsTestBuyer, prepareList } from './helpers';
+import { acceptCleanPayment, createDealViaPage, payAsTestBuyer } from './helpers';
 
 /**
  * Waiting an hour for the list to go stale is not practical, so the list time
@@ -13,7 +13,7 @@ async function showOldListUntilConfirmed(page: Page): Promise<void> {
     old = false;
     await route.fulfill({ response: res });
   });
-  await page.route('**/api/pocket/**', async (route) => {
+  await page.route('**/api/pocket?**', async (route) => {
     const res = await route.fetch();
     const body = await res.json();
     if (old && body.list) body.list.confirmed -= 7200;
@@ -22,7 +22,6 @@ async function showOldListUntilConfirmed(page: Page): Promise<void> {
 }
 
 test('an old list can be confirmed from the door and spend pages, then the owner can go on', async ({ page }) => {
-  await prepareList(page.request, { clean: ['buyer1'], flagged: [] });
   const links = await createDealViaPage(page, `E2E old list (${Date.now()})`, '25');
   await payAsTestBuyer(page, links.buyerUrl, 'buyer1');
 
