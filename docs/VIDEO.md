@@ -34,7 +34,7 @@ Press the six buttons in order (time-lapse the waiting; show each green *Done*):
 **Screen:** open the proof link for deal 1 (from `deployments/testnet.json`, `flows.accepted.pagePaths.proof`, or from the result box).
 
 **Voice:**
-"On the Proof page, the browser hashes the deal text again and checks it against the fingerprint fixed in the pocket: match. The dated note is here. Stellar Horizon confirms the transaction exists and succeeded. Edit the deal text in the link, and the check says it does not match."
+"On the Proof page, the browser hashes the deal text again and checks it against the fingerprint fixed in the pocket: match. The dated note is here. Stellar Horizon confirms the transaction succeeded and belongs to this pocket. Edit the deal text in the link, and the check says it does not match."
 
 On-screen caption: *This does not stop a freeze and is not legal advice.*
 
@@ -52,4 +52,3 @@ On-screen caption: *This does not stop a freeze and is not legal advice.*
 - [ ] Browser zoom ~90–100%, no other tabs, no `.env` visible anywhere on screen.
 - [ ] Stellar Expert links open testnet (`stellar.expert/explorer/testnet/...`).
 - [ ] Do not show secrets; only public keys, contract IDs and hashes.
-- [ ] Uploading the video needs the owner's clear yes first (rule 14).

@@ -10,9 +10,11 @@ Newest first. One line each: what, why.
 - **Contract refusals are real simulation answers.** `/api/tx/prepare` and the server-signed actions simulate first; a refusal returns `{ ok:false, refused:true, sent:false, error }`, no transaction is sent and no hash exists. Pages show "Refused by the contract (simulation only — nothing was sent)" with no tx link. Why: honest failures, no fake links.
 - **Throwaway test accounts are signed by the local server and labelled on screen.** Used by the "use a throwaway test account" buttons and the judge page. They are testnet-only keys from `.env`; the contract rules still apply to them. The server binds to `127.0.0.1` by default.
 - **Pockets are listed newest first.** The factory appends each new pocket to its list, so the server's `/api/pockets?newest=1` reads the factory pages from the end. Spend page walks back up to 5 pages to find accepted pockets with money left. Why: the owner sees the newest payment first without one endless list.
-- **Playwright test-harness endpoints (`/api/test/keeper-confirm`, `/api/test/flag`, `/api/test/unflag`)** keep the made-up test list in a known state before tests. They accept only our own throwaway test accounts and sign only with the throwaway keeper keys; they are not linked from any page.
+- **Playwright test-harness endpoints (`/api/test/keeper-confirm`, `/api/test/flag`, `/api/test/unflag`)** keep the made-up test list in a known state before tests. They accept only our own throwaway test accounts and sign only with the throwaway keeper keys; `keeper-confirm` is also behind the "Confirm the list as test keeper" button, shown only when the list is old. The other two are not linked from any page.
 - **Playwright uses the full Chromium build (`channel: 'chromium'`), one worker, zero retries.** Every action is a real testnet transaction; tests must not race each other or hide flakes behind retries.
-- **`scripts/test-logic.mjs` runs the browser TypeScript directly with Node 26's built-in type stripping** (`app/src/deal.ts` imports `./sha256.ts`), so no extra test runner or build step is needed to check the browser hash against Node's `crypto`.
+- **`scripts/test-logic.mjs` runs the browser TypeScript directly with Node's built-in type stripping** (Node 22.18 or newer) (`app/src/deal.ts` imports `./sha256.ts`), so no extra test runner or build step is needed to check the browser hash against Node's `crypto`.
+
+- **The proof page ties a transaction to its pocket.** The server decodes the transaction from Horizon and looks for a call on this pocket, the factory call that created it, or test dollars sent to its address. For the call that wrote the note, its time must also equal the note's time. Why: a successful transaction from another pocket proves nothing about this one.
 
 ## Contracts
 
@@ -29,11 +31,10 @@ Newest first. One line each: what, why.
 - **`look` returns a struct** `{flagged, version, confirmed, reason, since, ends}`; the pocket mirrors the same struct. A `flag`/`unflag` bumps version and refreshes `confirmed`; `confirm` by any one keeper refreshes `confirmed` without bumping version. Version starts at 1. Warning is active while `now <= ends`; reason must be non-zero; `ends` must be in the future.
 - **Keepers are three distinct addresses fixed in the list constructor.** Two distinct keepers must authorize `flag`/`unflag`; any one keeper can `confirm`. The list has no token calls at all.
 - **TTL constants:** extend when below 518,400 ledgers (~30 days at 5 s), extend to 1,555,200 ledgers (~90 days). Applied to every persistent entry write and to instance storage.
-- **`MaybeNote { NoNote, Note(Note) }`** is used instead of `Option<Note>` because `#[contracttype]` does not support `Option` around a user contract struct (compile error seen and recorded).
+- **`MaybeNote { NoNote, Note(Note) }`** is used instead of `Option<Note>` because `#[contracttype]` does not support `Option` around a user contract struct.
 - **`status()` returns one struct** with config, state, recorded left, real balance, unknown, taken_back, expired, spent, returned and note, so pages need one chain read.
 - **Pocket wasm fixture committed at `contracts/knock_factory/fixtures/knock_pocket.wasm`** (15,261 bytes). Why: factory tests must deploy real pocket wasm; `scripts/build-contracts.sh` refreshes it. This is standard practice in Soroban examples (doctest fixtures).
 
 ## Tooling
 
-- **Node.js installed from the official nodejs.org tarball** (v26.15.1, darwin-x64) into `~/.local/node-v26.15.1-darwin-x64`, symlinked into `~/.local/bin`, because Homebrew failed with a permissions error on `/usr/local/var/homebrew`. Node 22.12+ was required; 26.15.1 is the current LTS.
 - **WASM builds go through `stellar contract build`**, not plain `cargo build`: soroban-sdk 30.1.0's build script requires `STELLAR_CLI_VERSION` 30+ and the CLI shakes the contract spec.

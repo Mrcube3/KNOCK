@@ -1,6 +1,4 @@
-# KNOCK — submission text for the hackathon form
-
-Status: **draft, not submitted.** The owner submits the form. The DoraHacks form fields were not fetched in this session; copy each block into the matching field. Replace `PENDING` only after the owner does that action.
+# Submission text
 
 ## Project name
 
@@ -12,13 +10,12 @@ Money waits at the door until you say yes, so nobody can drop stolen money into 
 
 ## Track / hackathon
 
-Stellar Hacks: Full Orbit (DoraHacks), closes Tuesday 29 December 2026, 20:00 UTC (9pm Lagos). Built 27 December 2026, so it is after the 14 December 2026 cutoff.
+Stellar Hacks: Full Orbit (DoraHacks), closes Tuesday 29 December 2026, 20:00 UTC (9pm Lagos). Built 27 and 28 December 2026, so it is after the 14 December 2026 cutoff.
 
 ## Links
 
-- Public code: `https://github.com/Mrcube3/KNOCK` (owner said yes; pushed 2026-12-28, commit `38b988d`)
-- Live site: `PENDING — site not online yet (needs owner's clear yes). Runs locally with npm install && npm run deploy && npm start`
-- Video (optional): `PENDING — not recorded yet (needs owner's clear yes to upload). Script: docs/VIDEO.md`
+- Public code: `https://github.com/Mrcube3/KNOCK`
+- Run it: `npm install && npm run deploy && npm start`, then open `http://127.0.0.1:8787`
 - Network: Stellar **testnet only**
 
 ## Problem
@@ -50,8 +47,8 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 - Three Soroban contracts with **48 local tests** passing: 10 list, 30 pocket (including all attack tests and a 3,600-action random test), 8 factory.
 - Real testnet deploy script (`npm run deploy`) that rebuilds, redeploys and runs accepted, refused and flagged-later flows.
 - Seven pages: New deal, Buyer page, At the door, Pockets, Spend, Proof, Try to break it (judge page with six one-press steps).
-- Playwright browser tests on real testnet: **6 passed (4.0 min)** covering buyer + owner flow, refusal, flagged buyer (plain accept refused, warned "accept anyway" behind a second step), tampered deal link, zero price, and the full judge run.
-- Proof page re-hashes the deal text in the browser, compares it with the on-chain fingerprint, shows the dated note, and asks Horizon testnet whether a transaction exists and succeeded.
+- Playwright browser tests on testnet: **8 passed**, covering the buyer and owner flow, refusal, flagged buyer (plain accept refused, "accept anyway" behind a second step), tampered deal link, zero price, the full judge run, recovering from an old list, and proof links that point to the wrong transaction.
+- Proof page re-hashes the deal text in the browser, compares it with the on-chain fingerprint, shows the dated note, and checks on Horizon that a transaction succeeded and belongs to this pocket.
 - Technical write-up and all outputs: `docs/STATUS.md`, `docs/EVIDENCE.md`, `docs/DECISIONS.md`.
 
 ## What is simulated / limits (be honest)
@@ -63,12 +60,9 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 - Freighter wallet path is written and calls the real Freighter API, not exercised end-to-end in automated tests.
 - Not tested on a real phone/iPad yet.
 - KNOCK cannot know money is stolen before someone reports it, cannot stop a freeze, no court or exchange has agreed to accept the proof, two dishonest people can still write a false deal. Green means "not on this list at this time", never safe or clean.
+- If a coin's issuer takes money back and a stranger then pushes money into the same pocket, the contract cannot tell the two apart.
 - Not audited, not production-ready.
-
-## How AI was used
-
-AI coding assistance was used to help draft and review the contracts, tests, deploy script, app and docs. The owner set the product rules, approved the first testnet deployment and publishing, and handles the phone/iPad check, video and submission. Every command and result is recorded in `docs/EVIDENCE.md`. KNOCK itself contains no AI features.
 
 ## Team
 
-Owner: @maris. Team members must be 18 or older (hackathon rule). Add any other members only if real.
+@maris

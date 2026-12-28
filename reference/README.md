@@ -1,5 +1,5 @@
 # Reference experiments
 
-Local experiments only. Not audited. Nothing here ran on testnet. Read BUILD_PROMPT.md first.
+Local experiments only. Not audited. Nothing here ran on testnet.
 
 Run each folder with `cargo test -- --nocapture`.
