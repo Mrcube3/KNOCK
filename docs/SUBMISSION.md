@@ -16,7 +16,7 @@ Stellar Hacks: Full Orbit (DoraHacks), closes Tuesday 29 December 2026, 20:00 UT
 
 ## Links
 
-- Public code: `PENDING — repo not published yet (needs owner's clear yes)`
+- Public code: `https://github.com/Mrcube3/KNOCK` (owner said yes; pushed 2026-12-28, commit `38b988d`)
 - Live site: `PENDING — site not online yet (needs owner's clear yes). Runs locally with npm install && npm run deploy && npm start`
 - Video (optional): `PENDING — not recorded yet (needs owner's clear yes to upload). Script: docs/VIDEO.md`
 - Network: Stellar **testnet only**

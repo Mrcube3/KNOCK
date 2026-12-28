@@ -244,7 +244,7 @@ Honest flows tested locally: `honest_pay_accept_spend_part_spend_rest`, `honest_
 ## 8. How AI tools were used
 
 - **AI agent as lead engineer:** OpenCode running DeepSeek V4.1 Flash built KNOCK from `BUILD_PROMPT.md`: contracts, tests, deploy script, pages, Playwright suite and these docs. The agent ran every command and recorded real outputs in [`docs/EVIDENCE.md`](docs/EVIDENCE.md); nothing here is a fabricated result.
-- **Owner:** gave the product idea and rules, said yes to the first testnet deployment, and will check the pages on a phone/iPad, record the video and submit. Publishing a repo/site, uploading a video and submitting each need the owner's separate clear yes.
+- **Owner:** gave the product idea and rules, said yes to the first testnet deployment and to publishing this repo (`https://github.com/Mrcube3/KNOCK`), and will check the pages on a phone/iPad, record the video and submit. Putting a site online, uploading a video and submitting each need the owner's separate clear yes.
 - **Helpers:** `.claude/agents/` holds the four helper role files (contract-engineer, app-engineer, attacker, truth-checker). This session's harness ran no separate subagent runner, so the lead did the four jobs itself in order.
 - **In the product itself:** KNOCK uses **no AI** — no AI scoring, no AI features, no token, no chat, no points, no dashboards.
 

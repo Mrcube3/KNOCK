@@ -13,7 +13,7 @@ Updated: 2026-12-28 (afternoon, Lagos time). Session lead: AI agent (OpenCode / 
 | 4. Pages | **WORKS ON TESTNET** (buyer + owner flow, desktop Chromium) · copy/visual/mobile pass **TESTED LOCALLY** in Chromium at 390px, 360px and 320px · **owner phone/iPad test: not done (`WORKS ON A REAL DEVICE` not claimed)** | Playwright drives new deal → buyer pays → owner accepts → pockets → spend → return → proof on testnet. Pages use the violet/indigo palette requested by the owner (notarity.com screenshot), self-hosted Inter Variable (body) and Instrument Sans Variable (headlines) under the SIL Open Font License, calmer KNOCK copy, and phone-width layout checks with no horizontal overflow. The gate is not fully finished until the owner tests on their phone and iPad. The Freighter wallet buttons are `WRITTEN` and were not exercised with the real extension in this session |
 | 5. Proof | **WORKS ON TESTNET** | Proof page re-hashes the deal text in the browser, compares with the fingerprint fixed in the pocket, shows the note, and asks Horizon testnet about a transaction (Playwright test passes) |
 | 6. Judge page | **WORKS ON TESTNET** | Six-step "Try to break it" run passes end-to-end in Playwright (about 1.6 min): thief refused, clean accepted, later flag stops one pocket while another still pays, return the rest, push-around-the-door labelled sender unknown |
-| 7. Release | README, `docs/SUBMISSION.md`, `docs/VIDEO.md` **WRITTEN**; clean clone **TESTED LOCALLY**; publish / video / submit **BLOCKED** | README, submission text, video script, MIT licence and local commits are written; a clean clone followed only the README and deployed + ran + passed logic checks (see `docs/EVIDENCE.md`). Publishing a repo, putting a site online, uploading a video and submitting are **BLOCKED** by rule 14 until the owner says yes to each; the owner submits the form |
+| 7. Release | README, `docs/SUBMISSION.md`, `docs/VIDEO.md` **WRITTEN**; clean clone **TESTED LOCALLY**; public repo pushed with owner's yes (`https://github.com/Mrcube3/KNOCK`, commit `38b988d`); site / video / submit **BLOCKED** | README, submission text, video script, MIT licence and local commits are written; a clean clone followed only the README and deployed + ran + passed logic checks (see `docs/EVIDENCE.md`). The owner said yes to publishing the repo; it is public at `https://github.com/Mrcube3/KNOCK` (verified pushed, working tree matches remote; `.env` not present). Putting a site online, uploading a video and submitting are **BLOCKED** by rule 14 until the owner says yes to each; the owner submits the form |
 
 ## What works
 
@@ -38,7 +38,7 @@ Updated: 2026-12-28 (afternoon, Lagos time). Session lead: AI agent (OpenCode / 
 
 ## What is blocked
 
-- Creating or publishing a git repository: **BLOCKED** by rule 14 (needs the owner's clear yes).
+- Creating or publishing a git repository: done with the owner's clear yes — public repo `https://github.com/Mrcube3/KNOCK`, branch `main`, pushed 2026-12-28. Only tracked project files were pushed (`.env` is git-ignored and returns 404 on GitHub).
 - Putting the site online: **BLOCKED** by rule 14 (needs the owner's clear yes). The app runs locally at `http://127.0.0.1:8787`.
 - Uploading a video: **BLOCKED** by rule 14. `docs/VIDEO.md` is a script ready to record.
 - Submitting to the hackathon: **BLOCKED** by rule 14. The owner said they will submit it themselves.
@@ -60,7 +60,7 @@ Updated: 2026-12-28 (afternoon, Lagos time). Session lead: AI agent (OpenCode / 
 
 1. Owner: try the new violet/indigo look and copy, and test the local pages on your phone and iPad (`npm start`, open `http://127.0.0.1:8787`; from a phone on the same Wi-Fi run `HOST=0.0.0.0 npm start` and open `http://<computer-ip>:8787`). Tell me if anything still looks off.
 2. Owner: test the Freighter wallet path in a browser with Freighter set to Testnet, if you want that path claimed.
-3. Owner: say yes to publishing the repo / putting a site online / recording and uploading the video / submitting, one action at a time.
+3. Owner: say yes to putting a site online / recording and uploading the video / submitting, one action at a time (the repo is already public at `https://github.com/Mrcube3/KNOCK`).
 4. Re-read the official hackathon rules page before submitting; this session could not verify that page's contents beyond what `BUILD_PROMPT.md` records.
 
 ## Helpers
