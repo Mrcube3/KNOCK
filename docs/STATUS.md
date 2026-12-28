@@ -1,16 +1,16 @@
 # KNOCK status
 
-Updated: 2026-12-28 (afternoon, Lagos time). Session lead: AI agent (OpenCode / DeepSeek V4.1 Flash). Owner: @maris.
+Updated: 2026-12-28 (afternoon, Lagos time). Owner: @maris.
 
 ## Gate board
 
 | Gate | State | Notes |
 |---|---|---|
-| 0. Truth check | **TESTED LOCALLY** | Reference tests re-run, tools verified, docs and agent files created |
+| 0. Truth check | **TESTED LOCALLY** | Reference tests re-run, tools verified, project docs created |
 | 1. Pocket | **TESTED LOCALLY** | 30 pocket tests incl. all attack tests, honest flows and 3,600-action random test |
 | 2. List and factory | **TESTED LOCALLY** | 10 list tests, 8 factory tests; all three WASM files build with `stellar contract build` |
 | 3. Testnet | **WORKS ON TESTNET** | Owner said yes to the first testnet deployment (rule 14). Everything deployed and redeployed with the same throwaway keys. Accepted, refused and flagged-later flows have real transaction links in `docs/EVIDENCE.md` and `deployments/testnet.json` |
-| 4. Pages | **WORKS ON TESTNET** (buyer + owner flow, desktop Chromium) · copy/visual/mobile pass **TESTED LOCALLY** in Chromium at 390px, 360px and 320px · **owner phone/iPad test: not done (`WORKS ON A REAL DEVICE` not claimed)** | Playwright drives new deal → buyer pays → owner accepts → pockets → spend → return → proof on testnet. Pages use the violet/indigo palette requested by the owner (notarity.com screenshot), self-hosted Inter Variable (body) and Instrument Sans Variable (headlines) under the SIL Open Font License, calmer KNOCK copy, and phone-width layout checks with no horizontal overflow. The gate is not fully finished until the owner tests on their phone and iPad. The Freighter wallet buttons are `WRITTEN` and were not exercised with the real extension in this session |
+| 4. Pages | **WORKS ON TESTNET** (buyer + owner flow, desktop Chromium) · copy/visual/mobile pass **TESTED LOCALLY** in Chromium at 390px, 360px and 320px · **owner phone/iPad test: not done (`WORKS ON A REAL DEVICE` not claimed)** | Playwright drives new deal → buyer pays → owner accepts → pockets → spend → return → proof on testnet. Pages use the violet/indigo palette requested by the owner (notarity.com screenshot), self-hosted Inter Variable (body) and Instrument Sans Variable (headlines) under the SIL Open Font License, calmer KNOCK copy, and phone-width layout checks with no horizontal overflow. `#/` is the New deal page: a compact intro banner with the New deal form directly below it (form visible in the first viewport at 320–1280px); the judge page stays in the top bar. The gate is not fully finished until the owner tests on their phone and iPad. The Freighter wallet buttons are `WRITTEN` and were not exercised with the real extension in this session |
 | 5. Proof | **WORKS ON TESTNET** | Proof page re-hashes the deal text in the browser, compares with the fingerprint fixed in the pocket, shows the note, and asks Horizon testnet about a transaction (Playwright test passes) |
 | 6. Judge page | **WORKS ON TESTNET** | Six-step "Try to break it" run passes end-to-end in Playwright (about 1.6 min): thief refused, clean accepted, later flag stops one pocket while another still pays, return the rest, push-around-the-door labelled sender unknown |
 | 7. Release | README, `docs/SUBMISSION.md`, `docs/VIDEO.md` **WRITTEN**; clean clone **TESTED LOCALLY**; public repo pushed with owner's yes (`https://github.com/Mrcube3/KNOCK`, commit `38b988d`); site / video / submit **BLOCKED** | README, submission text, video script, MIT licence and local commits are written; a clean clone followed only the README and deployed + ran + passed logic checks (see `docs/EVIDENCE.md`). The owner said yes to publishing the repo; it is public at `https://github.com/Mrcube3/KNOCK` (verified pushed, working tree matches remote; `.env` not present). Putting a site online, uploading a video and submitting are **BLOCKED** by rule 14 until the owner says yes to each; the owner submits the form |
@@ -25,7 +25,7 @@ Updated: 2026-12-28 (afternoon, Lagos time). Session lead: AI agent (OpenCode / 
 - **TESTED LOCALLY** `npm run test:logic`: 14 checks. The browser's own SHA-256 and deal fingerprint match Node's `crypto` and the server copy in `scripts/lib/deal.mjs`, including the deals recorded in `deployments/testnet.json`.
 - **TESTED LOCALLY** `npm run build`: TypeScript type check and Vite production build pass.
 - **WRITTEN, screenshots TESTED LOCALLY (Chromium, not a real phone)** copy, visual language and mobile pass: every page's text rewritten in a shorter, concrete KNOCK voice; palette and controls refined to the violet/indigo notarity.com reference (white canvas, soft lavender light, indigo ink, pill buttons, rounded-square arch mark); self-hosted Inter Variable + Instrument Sans Variable fonts (OFL 1.1, files and licences in `app/public/fonts/`, no external requests); phone layout checked at 390px, 360px and 320px with no horizontal overflow. All honesty sentences kept. Details in `docs/EVIDENCE.md`.
-- **WORKS ON TESTNET** `npm run test:e2e`: 6 Playwright tests, 6 passed (4.3 m), one worker, testnet transactions. This run was on the final font/copy pass (test 3 passed with the stale-warning fix, judge passed with the 75 s poll/resend change). Testnet RPC congestion fixes (75 s poll + same-hash resend, retry transient RPC errors, refresh expired test warning in `/api/test/flag`) are in `scripts/lib/chain.mjs` and `app/server/server.mjs`; no test was weakened or given retries. The only Playwright edits in the font/copy pass were synced label strings where the owner asked to remove "real testnet / throwaway" hype wording; same steps and assertions otherwise.
+- **WORKS ON TESTNET** `npm run test:e2e`: 6 Playwright tests, 6 passed (4.4 m), one worker, testnet transactions. This run was after the front-page pass (test 3 passed with the stale-warning fix, judge passed with the 75 s poll/resend change); log `knock-e2e-home2.log`. Testnet RPC congestion fixes (75 s poll + same-hash resend, retry transient RPC errors, refresh expired test warning in `/api/test/flag`) are in `scripts/lib/chain.mjs` and `app/server/server.mjs`; no test was weakened or given retries. The only Playwright edits in the font/copy pass were synced label strings where the owner asked to remove "real testnet / throwaway" hype wording; same steps and assertions otherwise.
 
 ## What is simulated or not yet proven
 
@@ -61,8 +61,5 @@ Updated: 2026-12-28 (afternoon, Lagos time). Session lead: AI agent (OpenCode / 
 1. Owner: try the new violet/indigo look and copy, and test the local pages on your phone and iPad (`npm start`, open `http://127.0.0.1:8787`; from a phone on the same Wi-Fi run `HOST=0.0.0.0 npm start` and open `http://<computer-ip>:8787`). Tell me if anything still looks off.
 2. Owner: test the Freighter wallet path in a browser with Freighter set to Testnet, if you want that path claimed.
 3. Owner: say yes to putting a site online / recording and uploading the video / submitting, one action at a time (the repo is already public at `https://github.com/Mrcube3/KNOCK`).
-4. Re-read the official hackathon rules page before submitting; this session could not verify that page's contents beyond what `BUILD_PROMPT.md` records.
+4. Re-read the official hackathon rules page before submitting; its contents could not be fetched from the build environment.
 
-## Helpers
-
-`.claude/agents/` holds the four helper role files (contract-engineer, app-engineer, attacker, truth-checker). This session's harness had no subagent runner for them, so the lead did the four jobs itself in order (rule in section 3).

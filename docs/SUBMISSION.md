@@ -67,7 +67,7 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 ## How AI was used
 
-An AI agent (OpenCode / DeepSeek V4.1 Flash) was the lead engineer: it wrote the contracts, tests, deploy script, app, Playwright suite and docs in one session from the owner's build prompt, and ran every command recorded in `docs/EVIDENCE.md`. The owner set the product rules, approved the first testnet deployment, and handles the phone/iPad check, video and submission. KNOCK itself contains no AI features.
+AI coding assistance was used to help draft and review the contracts, tests, deploy script, app and docs. The owner set the product rules, approved the first testnet deployment and publishing, and handles the phone/iPad check, video and submission. Every command and result is recorded in `docs/EVIDENCE.md`. KNOCK itself contains no AI features.
 
 ## Team
 

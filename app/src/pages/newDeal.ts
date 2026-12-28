@@ -347,12 +347,6 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
         h('p', { class: 'eyebrow' }, 'One deal · one pocket · one dated note'),
         h('h1', null, 'Money waits at the door until you say yes.'),
         h('p', { class: 'lead' }, 'Nobody can slip stolen money into what you spend. Each payment waits at its own door — and only what you accept gets a dated note written by Stellar.'),
-        h(
-          'div',
-          { class: 'hero-actions row gap wrap' },
-          h('a', { href: '#/judge', class: 'btn btn-primary' }, 'Play the judge: try to break it'),
-          h('a', { href: '#new-deal', class: 'btn btn-ghost', onclick: (e: Event) => { e.preventDefault(); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); (whatInput as HTMLTextAreaElement).focus({ preventScroll: true }); } }, 'Create a deal'),
-        ),
       ),
       heroArt(),
     ),

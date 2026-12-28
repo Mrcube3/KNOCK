@@ -245,6 +245,31 @@ The owner asked for a more professional font and for the repeated "real testnet 
 - **Visual/mobile re-check (Chromium):** built app + local server, screenshots at 390x844, 360x780, 320x675 and 1280x900 for home, judge, buyer, door, proof, pockets, spend; `scrollWidth == clientWidth` on all 28 page/width checks (390/360/320/1280). Screenshots: `/private/var/folders/51/5bv3ygjd7g95lhdsqf4ldhqr0000gn/T/opencode/knock-fonts/`.
 - **Tests:** `npm run test:logic` still `14 checks passed.`; `npm run test:e2e` still 6 passed (4.3m, log above), no retries. Playwright edits were only synced label strings (same assertions and behaviour); README and `docs/VIDEO.md` labels updated.
 
+### Front page pass — 2026-12-28 (owner request)
+
+The owner asked whether New deal should be the front page. Route `#/` already renders New deal, but the old full-height hero spent the first screen on a marketing panel whose primary button went to the judge page, so the form sat below the fold (especially on phones). Change: the hero is now a compact left-aligned intro banner (headline, one-line lead, subtle arch art, no buttons), and the New deal form follows immediately as the first interactive thing on the page; the judge page stays one tap away in the top bar and on `#/judge`. Files: `app/src/pages/newDeal.ts`, `app/src/styles.css`. `npm run build` after this change:
+```
+app/dist/index.html                   0.95 kB │ gzip:  0.48 kB
+app/dist/assets/index-MCB2SAHg.css   22.13 kB │ gzip:  5.59 kB
+app/dist/assets/index-BnlefOYF.js   111.58 kB │ gzip: 32.20 kB
+✓ built in 162ms
+```
+Chromium check on home at `390x844`, `360x780`, `320x675`, `1280x900`: `scrollWidth == clientWidth` on all four, form field `top` at 580 / 575 / 665 / 560 px (visible in the first viewport on every width); screenshots `m-home-front.png`, `s-home-front.png`, `xs-home-front.png`, `d-home-front.png` in `/private/var/folders/51/5bv3ygjd7g95lhdsqf4ldhqr0000gn/T/opencode/knock-fonts/`.
+
+First e2e rerun after the change (`/private/var/folders/51/5bv3ygjd7g95lhdsqf4ldhqr0000gn/T/opencode/knock-e2e-home.log`): test 1 failed at the door check because buyer 1 was flagged with reason code 2 mid-test. The server log showed judge-page steps from another run interleaved with test 1's own calls (a leftover judge run signing with the same test accounts at the same time), not a product failure. With no other run active, the clean rerun (`/private/var/folders/51/5bv3ygjd7g95lhdsqf4ldhqr0000gn/T/opencode/knock-e2e-home2.log`, 2026-12-28) passed:
+```
+Running 6 tests using 1 worker
+  ✓  1 app/tests/buyer-owner.spec.ts:11:3 › … new deal → buyer 1 pays → owner accepts → pockets → spend 10 → return the rest → proof (56.9s)
+  ✓  2 app/tests/buyer-owner.spec.ts:107:3 › … owner refuses a waiting payment: the money goes back to buyer 2 and no note is written (31.3s)
+  ✓  3 app/tests/buyer-owner.spec.ts:128:3 › … flagged buyer: plain Accept is refused (simulation only); Accept anyway needs a second step and writes a warned note (33.7s)
+  ✓  4 app/tests/buyer-owner.spec.ts:175:3 › … a tampered deal link is refused on the buyer page and fails the proof check (14.0s)
+  ✓  5 app/tests/buyer-owner.spec.ts:210:3 › … new deal form refuses a zero price without sending anything (907ms)
+  ✓  6 app/tests/judge.spec.ts:7:3 › Judge page — try to break it, in order › the six steps run on testnet and show honest refusals and notes (1.7m)
+
+  6 passed (4.4m)
+```
+No retries, one worker.
+
 ### Stand-ins and limits (stated on screen and in README)
 
 - **SIMULATED (labelled):** the test list is made up with our own throwaway test accounts. No real stolen-money data, no real people's addresses.
@@ -255,7 +280,7 @@ The owner asked for a more professional font and for the repeated "real testnet 
 
 ## Attack review (app, this session)
 
-The lead did the attacker role itself (no subagent runner). Checked and recorded:
+Attack review checks and results:
 - **XSS / hostile deal text:** all DOM is built with `document.createElement` / text nodes (`app/src/ui.ts` `h()`), never `innerHTML`; the only link built from data is checked by `safeHref` (only `#/` paths and `https://stellar.expert/explorer/testnet/...`). Deal text in links is shown with `textContent`. `grep -rn "innerHTML\|outerHTML\|insertAdjacentHTML\|eval(" app/src` returns nothing.
 - **Secret leakage:** no secret is in the browser bundle (the bundle never imports `.env`; the only env access is server-side in `app/server/server.mjs`). Deal data stays in the URL fragment after `#`; pages use hash routes; the server log prints paths without fragments. `grep -rn "SECRET" app/src` returns nothing.
 - **Tampered deal link:** hash mismatch turns paying off on the buyer page and fails the proof check (Playwright test 4 above).
@@ -296,5 +321,5 @@ Output (log `/tmp/knock-contracts-check.log`, exit 0): `cargo fmt` and `cargo cl
 - **Honesty wording on screen:** proof page shows "This does not stop a freeze and is not legal advice."; buyer/door/new-deal pages say green means "not on this list at this time" and never safe or clean; judge page and test-account cards say accounts are disposable test accounts signed by the local server and test dollars have no real value; the top bar always shows `Stellar testnet` and `test dollars only · no real money`.
 - **Final re-check after font/copy pass (2026-12-28):** Node secret scan over 121 project files (excluding `.env`, `node_modules`, `target`, `dist`, `test-results`, `reference`) plus the full `git log --all -p`: `{"secretValues":10,"filesChecked":121,"fileHits":[],"historySecretHits":0,"seedPatternMatchesInHistory":0}` (values never printed). Forbidden-claim grep over `README.md`, `docs`, `app/src`, `app/server`, `scripts` returned no affirmative hits. `npm run build` passed (output above); `npm run test:e2e` passed 6/6 (4.3m, output above); no `innerHTML` in `app/src`.
 - **Repo published (2026-12-28):** after the owner's clear yes, pushed `main` to the empty public repo `https://github.com/Mrcube3/KNOCK` with `git push -u origin main` (`* [new branch] main -> main`; `git ls-remote origin` showed `38b988d890767ef9f94f15cc87f9e34edd998baa refs/heads/main`, matching local). `gh repo view` reported `visibility: PUBLIC`, default branch `main`. `GET /repos/Mrcube3/KNOCK/contents/.env` returned HTTP 404 (the git-ignored `.env` was not pushed). Authentication used GitHub CLI device login (`gh auth login --web`), installed as a downloaded GitHub CLI v2.108.0 binary in `~/.local/bin/gh`; no secret or token was printed or committed.
-- **Not verified in this session:** Stellar Expert's contract API returned HTTP 403 to a scripted request (bot protection), so contract explorer pages were not re-fetched by script; contract existence was verified through the deploy script's RPC reads, flows and Horizon transactions. The official DoraHacks rules page was not re-fetched (recorded in `BUILD_PROMPT.md`); the owner should re-read it before submitting.
+- **Not verified in this session:** Stellar Expert's contract API returned HTTP 403 to a scripted request (bot protection), so contract explorer pages were not re-fetched by script; contract existence was verified through the deploy script's RPC reads, flows and Horizon transactions. The official DoraHacks rules page was not re-fetched; the owner should re-read it before submitting.
 - **Not claimed:** `WORKS ON A REAL DEVICE` (owner phone/iPad pending), Freighter path end-to-end (`WRITTEN`), any audit or security guarantee.

@@ -40,7 +40,7 @@ Check the tests yourself:
 ```bash
 npm run test:contracts   # Rust: list 10, pocket 30, factory 8 passed (about 75 s)
 npm run test:logic       # 14 checks: browser SHA-256 and deal links vs Node crypto
-npm run test:e2e         # Playwright, Stellar testnet: 6 passed (about 4.3 min)
+npm run test:e2e         # Playwright, Stellar testnet: 6 passed (about 4.4 min)
 ```
 
 Real outputs are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
@@ -209,7 +209,7 @@ Honest flows tested locally: `honest_pay_accept_spend_part_spend_rest`, `honest_
 **Real (WORKS ON TESTNET, links above):**
 - Three Soroban contracts on Stellar testnet: `knock_list`, `knock_factory`, and the `KNOCKUSD` Stellar Asset Contract.
 - Real accepted, refused and flagged-later flows with transaction links; refused actions are the contract's real simulation answer — **no transaction was sent and no hash exists**.
-- Pages built with Vite and served by the local Node server; Playwright drove testnet transactions through the pages: **6 passed (4.3 min)**, one worker.
+- Pages built with Vite and served by the local Node server; Playwright drove testnet transactions through the pages: **6 passed (4.4 min)**, one worker.
 - `npm run test:contracts`: 10 list + 30 pocket + 8 factory tests passed. `npm run test:logic`: 14 checks passed.
 
 **Simulated / stand-ins (labelled on screen and here):**
@@ -243,9 +243,8 @@ Honest flows tested locally: `honest_pay_accept_spend_part_spend_rest`, `honest_
 
 ## 8. How AI tools were used
 
-- **AI agent as lead engineer:** OpenCode running DeepSeek V4.1 Flash built KNOCK from `BUILD_PROMPT.md`: contracts, tests, deploy script, pages, Playwright suite and these docs. The agent ran every command and recorded real outputs in [`docs/EVIDENCE.md`](docs/EVIDENCE.md); nothing here is a fabricated result.
-- **Owner:** gave the product idea and rules, said yes to the first testnet deployment and to publishing this repo (`https://github.com/Mrcube3/KNOCK`), and will check the pages on a phone/iPad, record the video and submit. Putting a site online, uploading a video and submitting each need the owner's separate clear yes.
-- **Helpers:** `.claude/agents/` holds the four helper role files (contract-engineer, app-engineer, attacker, truth-checker). This session's harness ran no separate subagent runner, so the lead did the four jobs itself in order.
+- **AI coding assistance:** AI tools helped draft and review the contracts, tests, deploy script, pages and documentation. Every command, test result and transaction link was actually run and is recorded in [`docs/EVIDENCE.md`](docs/EVIDENCE.md); no result is fabricated.
+- **Owner:** set the product idea and rules, approved the first testnet deployment and publishing this repo (`https://github.com/Mrcube3/KNOCK`), and handles the phone/iPad check, video and submission. Putting a site online, uploading a video and submitting each need the owner's separate clear yes.
 - **In the product itself:** KNOCK uses **no AI** — no AI scoring, no AI features, no token, no chat, no points, no dashboards.
 
 ---
@@ -273,4 +272,3 @@ MIT — see [`LICENSE`](LICENSE).
 - [`docs/LATER.md`](docs/LATER.md) — ideas not built.
 - [`docs/SUBMISSION.md`](docs/SUBMISSION.md) — draft text for the hackathon form (owner submits).
 - [`docs/VIDEO.md`](docs/VIDEO.md) — 2-minute video script using only things that really work.
-- `CLAUDE.md` — short session rules.

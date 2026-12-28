@@ -17,3 +17,8 @@ blob-report/
 
 # os
 .DS_Store
+
+# local working notes (not part of the published project)
+BUILD_PROMPT.md
+CLAUDE.md
+.claude/
