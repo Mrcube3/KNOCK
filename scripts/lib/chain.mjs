@@ -179,6 +179,41 @@ export function getHorizon() {
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** True for testnet RPC congestion/transport errors that are safe to retry. */
+export function isTransientRpcError(err) {
+  const msg = typeof err === 'string' ? err : String((err && err.message) || err || '');
+  return /preflight queue full|try again|retry later|try_again_later|timed out|timeout|econnreset|econnrefused|socket hang up|fetch failed|network error|rate limit|too many requests|http 429|http 502|http 503|http 504|service unavailable|temporarily unavailable|overloaded|rpc send failed/i.test(
+    msg,
+  );
+}
+
+/**
+ * Retry a transient RPC operation with short exponential backoff.
+ * Only call this for operations that have not sent a transaction yet, or
+ * where a thrown error is marked `retryable` (the network rejected it).
+ */
+export async function retryTransient(fn, { attempts = 6, baseMs = 700, maxMs = 4000 } = {}) {
+  let lastError;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn(i);
+    } catch (e) {
+      lastError = e;
+      if (i === attempts - 1 || !(e && (e.retryable || isTransientRpcError(e)))) throw e;
+      await sleep(Math.min(maxMs, baseMs * 2 ** i) + Math.floor(Math.random() * 200));
+    }
+  }
+  throw lastError;
+}
+
+function retryableError(message) {
+  const e = new Error(message);
+  e.retryable = true;
+  return e;
+}
+
+const RETRYABLE_TX_RESULTS = new Set(['txBadSeq', 'txTooEarly', 'txTooLate', 'txInternalError']);
+
 export async function accountExists(address) {
   const res = await fetch(`${HORIZON_URL}/accounts/${address}`);
   return res.ok;
@@ -284,37 +319,50 @@ export function describeSimError(sim, kind = 'pocket') {
 // --------------------------------------------------------------- simulation
 
 export async function getAccount(server, publicKey) {
-  let last;
-  for (let i = 0; i < 4; i++) {
-    try {
-      return await server.getAccount(publicKey);
-    } catch (e) {
-      last = e;
-      await sleep(400 * (i + 1));
-    }
-  }
-  throw last;
+  return retryTransient(() => server.getAccount(publicKey), { attempts: 5, baseMs: 400, maxMs: 3000 });
 }
 
 export async function readContract(server, sourcePublic, contractId, fn, args = []) {
-  const account = await getAccount(server, sourcePublic);
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
-    .addOperation(new Contract(contractId).call(fn, ...args))
-    .setTimeout(60)
-    .build();
-  const sim = await server.simulateTransaction(tx);
-  if (!rpc.Api.isSimulationSuccess(sim) || sim.result === undefined) {
-    throw new Error(`read ${fn} failed: ${JSON.stringify(describeSimError(sim))}`);
-  }
-  return scValToNative(sim.result.retval);
+  return retryTransient(async () => {
+    const account = await getAccount(server, sourcePublic);
+    const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
+      .addOperation(new Contract(contractId).call(fn, ...args))
+      .setTimeout(60)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim) || sim.result === undefined) {
+      const err = describeSimError(sim);
+      if (isTransientRpcError(err.raw || err.message)) throw retryableError(err.raw || err.message);
+      throw new Error(`read ${fn} failed: ${JSON.stringify(err)}`);
+    }
+    return scValToNative(sim.result.retval);
+  });
 }
 
-export async function pollTx(server, hash, timeoutMs = 45000) {
+export async function pollTx(server, hash, timeoutMs = 75000, signedTx = null) {
   const start = Date.now();
+  let lastResend = start;
   for (;;) {
-    const r = await server.getTransaction(hash);
-    if (r.status !== 'NOT_FOUND') return r;
-    if (Date.now() - start > timeoutMs) throw new Error(`transaction ${hash} not confirmed after ${timeoutMs} ms`);
+    let r = null;
+    try {
+      r = await server.getTransaction(hash);
+    } catch (e) {
+      // A read error while waiting is not proof the transaction failed.
+      if (!isTransientRpcError(e)) throw e;
+    }
+    if (r && r.status !== 'NOT_FOUND') return r;
+    const now = Date.now();
+    if (now - start > timeoutMs) throw new Error(`transaction ${hash} not confirmed after ${timeoutMs} ms`);
+    // Re-broadcast the exact same signed transaction (same hash, cannot run
+    // twice) when testnet RPC drops it. This is safe and helps under load.
+    if (signedTx && now - lastResend >= 12_000) {
+      lastResend = now;
+      try {
+        await server.sendTransaction(signedTx);
+      } catch {
+        // keep polling; getTransaction is the source of truth
+      }
+    }
     await sleep(900);
   }
 }
@@ -325,6 +373,10 @@ export async function pollTx(server, hash, timeoutMs = 45000) {
  * Returns real chain results and real refusal answers; never fakes one.
  */
 export async function invokeAs(server, sourceKp, contractId, fn, args = [], opts = {}) {
+  return retryTransient(() => invokeAsOnce(server, sourceKp, contractId, fn, args, opts));
+}
+
+async function invokeAsOnce(server, sourceKp, contractId, fn, args = [], opts = {}) {
   const { signers = {}, kind = 'pocket' } = opts;
   const account = await getAccount(server, sourceKp.publicKey());
   const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: NETWORK_PASSPHRASE })
@@ -333,7 +385,9 @@ export async function invokeAs(server, sourceKp, contractId, fn, args = [], opts
     .build();
   const sim = await server.simulateTransaction(tx);
   if (!rpc.Api.isSimulationSuccess(sim)) {
-    return { ok: false, refused: true, sent: false, error: describeSimError(sim, kind) };
+    const err = describeSimError(sim, kind);
+    if (isTransientRpcError(err.raw || err.message)) throw retryableError(err.raw || err.message);
+    return { ok: false, refused: true, sent: false, error: err };
   }
   const rawAuth = (sim.result && sim.result.auth) || [];
   const all = new Map([[sourceKp.publicKey(), sourceKp]]);
@@ -373,10 +427,15 @@ export async function invokeAs(server, sourceKp, contractId, fn, args = [], opts
     return { ok: false, sent: false, error: { message: `RPC send failed: ${e.message}` } };
   }
   if (sent.status === 'ERROR') {
+    const code = sent.errorResult && sent.errorResult.result ? sent.errorResult.result.type : '';
     const detail = sent.errorResult ? sent.errorResult.toXDR('hex').slice(0, 80) : 'rejected by RPC';
+    // These mean the network rejected the tx before including it, so a fresh
+    // account sequence + simulation can be tried without moving money twice.
+    if (RETRYABLE_TX_RESULTS.has(code)) throw retryableError(`transaction rejected (${code}): ${detail}`);
     return { ok: false, sent: false, hash: sent.hash, error: { message: `transaction rejected: ${detail}` } };
   }
-  const final = await pollTx(server, sent.hash);
+  if (sent.status === 'TRY_AGAIN_LATER') throw retryableError('RPC asked to try again later');
+  const final = await pollTx(server, sent.hash, 75_000, finalTx);
   if (final.status !== 'SUCCESS') {
     return {
       ok: false,
@@ -405,7 +464,7 @@ export async function uploadWasm(server, kp, wasmBytes) {
   prepared.sign(kp);
   const sent = await server.sendTransaction(prepared);
   if (sent.status === 'ERROR') throw new Error(`upload wasm rejected: ${sent.status}`);
-  const final = await pollTx(server, sent.hash);
+  const final = await pollTx(server, sent.hash, 75_000, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`upload wasm failed on chain: ${final.status}`);
   return { hash: sent.hash, wasmHash: createHash('sha256').update(wasmBytes).digest() };
 }
@@ -448,7 +507,7 @@ export async function deployFromAccount(server, kp, wasmHash, constructorArgs, s
     const r = sent.errorResult;
     throw new Error(`deploy rejected: ${r ? r.toXDR('hex').slice(0, 120) : sent.status}`);
   }
-  const final = await pollTx(server, sent.hash);
+  const final = await pollTx(server, sent.hash, 75_000, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`deploy failed on chain: ${final.status}`);
   let returned = null;
   if (final.returnValue !== undefined) returned = scValToNative(final.returnValue);
@@ -488,7 +547,7 @@ export async function deploySac(server, issuerKp, asset) {
   prepared.sign(issuerKp);
   const sent = await server.sendTransaction(prepared);
   if (sent.status === 'ERROR') throw new Error('create SAC rejected');
-  const final = await pollTx(server, sent.hash);
+  const final = await pollTx(server, sent.hash, 75_000, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`create SAC failed on chain: ${final.status}`);
   let returned = null;
   if (final.returnValue !== undefined) returned = scValToNative(final.returnValue);

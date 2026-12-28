@@ -212,7 +212,7 @@ async function prepareWalletTx(body) {
 
   let account;
   try {
-    account = await server.getAccount(from);
+    account = await C.getAccount(server, from);
   } catch {
     throw new HttpError(400, 'This account is not on testnet yet. Use "Get test XLM" first.');
   }
@@ -223,7 +223,14 @@ async function prepareWalletTx(body) {
     .addOperation(new Contract(contractId).call(fn, ...args))
     .setTimeout(90)
     .build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await C.retryTransient(async () => {
+    const s = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(s)) {
+      const err = C.describeSimError(s, kind);
+      if (C.isTransientRpcError(err.raw || err.message)) throw new Error(err.raw || err.message);
+    }
+    return s;
+  });
   if (!rpc.Api.isSimulationSuccess(sim)) {
     return { ok: false, refused: true, sent: false, error: C.describeSimError(sim, kind) };
   }
@@ -251,7 +258,7 @@ async function submitWalletTx(body) {
   }
   let final;
   try {
-    final = await C.pollTx(server, sent.hash);
+    final = await C.pollTx(server, sent.hash, 75_000, tx);
   } catch (e) {
     return { ok: false, sent: true, hash: sent.hash, link: C.txLink(sent.hash), error: { message: e.message } };
   }
@@ -1045,10 +1052,16 @@ async function handleApi(req, res, url) {
       return sendJson(res, 200, { ok: true, did: r.did, txHash: r.tx, link: r.tx ? C.txLink(r.tx) : null });
     }
     const cur = await readLook(PUB[key]);
-    if (cur.flagged) return sendJson(res, 200, { ok: true, already: true, txHash: null, link: null });
+    // Always write a fresh warning with a full hour left. Reusing an old
+    // warning could let it expire in the middle of a test run.
+    let unflagTx = null;
+    if (cur.flagged) {
+      const u = await keeperUnflagIfNeeded(PUB[key]);
+      unflagTx = u.tx;
+    }
     const reason = Number(body.reason || 1);
     const r = await keeperFlag(PUB[key], reason, nowSec() + 3600);
-    return sendJson(res, 200, { ok: true, already: false, txHash: r.hash, link: C.txLink(r.hash) });
+    return sendJson(res, 200, { ok: true, already: false, refreshed: Boolean(unflagTx), txHash: r.hash, link: C.txLink(r.hash) });
   }
 
   // Judge page actions.

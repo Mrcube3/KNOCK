@@ -54,10 +54,10 @@ Open `http://127.0.0.1:8787`, then:
 1. **Try to break it** (in the top bar; `#/judge`) → press **Start the run**. In about 40 seconds the server creates three fresh pockets (A, B, C) for the throwaway test owner, confirms the made-up test list fresh, and puts the test thief on it. Then press the six buttons **in order** (each turns into "Done — ran on testnet"; about 1.6 minutes total):
    1. **Test thief pays pocket C** → flagged buyer pays 25 test dollars; money waits at the door.
    2. **Owner tries Accept, then refuses** → plain Accept is **refused by simulation only** (`Flagged (pocket contract error 4)`, no transaction link, no note). The owner then refuses: the 25 goes back to the thief and no note is written.
-   3. **Buyer 1 pays pocket A, owner accepts** → money waits, then the owner accepts and the contract writes a dated note (from buyer 1, 25 test dollars, warned: no).
-   4. **Flag buyer 1 later, try A, use B** → two keepers flag buyer 1. Spending from pocket A is **refused by simulation only** and A's note stays the same. At the same time buyer 2 pays pocket B, the owner accepts and spends 10 test dollars — a separate pocket with a separate buyer still pays (15 left).
+   3. **Buyer 1 pays A, owner accepts** → money waits, then the owner accepts and the contract writes a dated note (from buyer 1, 25 test dollars, warned: no).
+   4. **Flag buyer 1, try A, spend from B** → two keepers flag buyer 1. Spending from pocket A is **refused by simulation only** and A's note stays the same. At the same time buyer 2 pays pocket B, the owner accepts and spends 10 test dollars — a separate pocket with a separate buyer still pays (15 left).
    5. **Return the rest of pocket A** → the owner returns the remaining 15 to the flagged buyer 1. It works while flagged; A's note is unchanged.
-   6. **Push 30 to C, owner accepts unknown money** → 30 test dollars are sent straight to pocket C's address without `knock`. The pocket shows it as **sender unknown**. The owner accepts; the note says **"sender unknown"** forever (no buyer, no deal fingerprint, no list check).
+   6. **Push 30 to C, accept unknown money** → 30 test dollars are sent straight to pocket C's address without `knock`. The pocket shows it as **sender unknown**. The owner accepts; the note says **"sender unknown"** forever (no buyer, no deal fingerprint, no list check).
    Reloading the page keeps the run (stored in the browser tab's session storage).
 
 2. **Proof page** (`#/proof/...`): open a proof link from the result boxes or from `deployments/testnet.json` (`flows.accepted.pagePaths.proof`). It shows:
@@ -67,14 +67,16 @@ Open `http://127.0.0.1:8787`, then:
    With a tampered link (the deal text in the `#` part edited, same pocket), Check 1 says **does NOT match** (NO MATCH) and the buyer page disables paying. The page also says: *"This does not stop a freeze and is not legal advice."*
 
 3. **Optional, the full buyer and owner journey** (about 1 minute, real testnet):
-   - **New deal**: "What is sold" e.g. `one used bicycle`, price `25` test dollars, last day in the future, **Who owns the pocket** → *Throwaway test owner account (server signs; testnet only)* → **Create the pocket and build the links**. You get three links: buyer, owner, proof.
-   - Open the **buyer link** → *Or use a throwaway test account (server signs, testnet only)* → **Pay as this test buyer** next to buyer 1. The money waits at the door ("Money is waiting at the door", list: "not on this list at this time").
+   - **New deal**: "What is sold" e.g. `one used bicycle`, price `25` test dollars, last day in the future, **Who owns the pocket** → *Throwaway test owner (server signs)* → **Create pocket and links**. You get three links: buyer, owner, proof.
+   - Open the **buyer link** → *Or pay as a throwaway test buyer (server signs, testnet only)* → **Pay as this test buyer** next to buyer 1. The money waits at the door ("Money is waiting at the door", list: "not on this list at this time").
    - Open the **owner link (At the door)** → **Accept the payment**. The note appears with a Stellar date.
    - **Pockets** lists each accepted payment and what is left. **Spend** → choose a pocket, press **Fill throwaway test merchant address**, amount `10`, press **Pay from this pocket** → 15 left; trying to spend more than is left is refused by the form.
    - Back on **At the door**, **Return what is left…** needs the clear second step (**Yes, return it to the buyer**); the pocket becomes Returned and the note is unchanged.
    - **Proof** shows MATCH, the note and the transaction check.
 
 Wrapper note: the **"My Freighter wallet"** path is `WRITTEN` and calls the real `@stellar/freighter-api` 6.0.2, but it was **not exercised end-to-end** in tests. The tested path uses the labelled throwaway test accounts signed by the local server. Never treat this local server as a wallet for real money: it has none and never touches mainnet.
+
+Design note: the pages use a clean white canvas with soft violet light, deep indigo ink, bold sans headlines, pill-shaped actions and an indigo-to-violet arch/door mark. The first pass took editorial cues from the Nouvelle Parfumerie Gandour website case study at dd.nyc; the final palette and controls were refined toward the notarity.com landing screenshot the owner shared. Only the general design direction was borrowed — no assets, images, fonts, copy or code from either site are used; the app loads no external fonts or images. Screen readers and small phones get the same pages: the layout is responsive down to 320px, controls are at least 44px tall on phones, and secondary detail sits in collapsed sections.
 
 ---
 

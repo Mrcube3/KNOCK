@@ -9,6 +9,7 @@ import {
   badge,
   callout,
   card,
+  detailsBox,
   errorText,
   fmtAmount,
   fmtDate,
@@ -37,9 +38,9 @@ const STEPS: StepDef[] = [
   {
     key: 'thiefPay',
     prev: 'start',
-    title: '1. Let the flagged thief pay pocket C',
+    title: '1. The flagged thief pays pocket C',
     description:
-      'Two keepers put the test thief on the test list. The thief pays the exact price. Money can wait at the door even when the sender is flagged — it is not the owner’s yet.',
+      'Two keepers put the test thief on the list. The thief pays the exact price. Flagged or not, money can wait at the door — it is not the owner’s yet.',
     button: 'Test thief pays pocket C',
     path: '/api/judge/thief-pay',
     testid: 'step-thief-pay',
@@ -47,9 +48,9 @@ const STEPS: StepDef[] = [
   {
     key: 'thiefRefuse',
     prev: 'thiefPay',
-    title: '2. Owner tries a plain Accept, then refuses',
+    title: '2. A plain Accept is refused, so the owner sends it back',
     description:
-      'A plain Accept must be refused by the contract because the buyer is on the test list. Then the owner refuses: the waiting money goes back to the thief and no note is written.',
+      'The contract refuses a plain Accept because the buyer is on the test list. The owner refuses instead: the waiting money goes back to the thief and no note is written.',
     button: 'Owner tries Accept, then refuses',
     path: '/api/judge/thief-refuse',
     testid: 'step-thief-refuse',
@@ -57,29 +58,29 @@ const STEPS: StepDef[] = [
   {
     key: 'cleanPay',
     prev: 'thiefRefuse',
-    title: '3. Clean buyer 1 pays pocket A; owner accepts',
+    title: '3. Clean buyer 1 pays pocket A; the owner accepts',
     description:
-      'Buyer 1 is not on the test list. They pay the exact price and the owner accepts. The contract writes the dated note once and for all.',
-    button: 'Buyer 1 pays pocket A, owner accepts',
+      'Buyer 1 is not on the list. They pay the exact price and the owner accepts. The contract writes the dated note once, and it can never change.',
+    button: 'Buyer 1 pays A, owner accepts',
     path: '/api/judge/clean-pay',
     testid: 'step-clean-pay',
   },
   {
     key: 'flagLater',
     prev: 'cleanPay',
-    title: '4. Flag buyer 1 later: pocket A stops, pocket B still pays',
+    title: '4. Flag buyer 1 later — pocket A stops, pocket B keeps working',
     description:
-      'After acceptance, two keepers flag buyer 1. Spending from pocket A must be refused and its note must stay unchanged. At the same time buyer 2 pays pocket B, the owner accepts and spends 10 test dollars — a separate pocket with a separate buyer still works.',
-    button: 'Flag buyer 1 later, try A, use B',
+      'After acceptance, two keepers flag buyer 1. Pocket A must refuse spending and its note must stay untouched. In the same moment, buyer 2 pays pocket B, the owner accepts and spends 10 test dollars.',
+    button: 'Flag buyer 1, try A, spend from B',
     path: '/api/judge/flag-later',
     testid: 'step-flag-later',
   },
   {
     key: 'returnRest',
     prev: 'flagLater',
-    title: '5. Owner returns what is left of pocket A to buyer 1',
+    title: '5. The owner returns what is left of pocket A',
     description:
-      'Returning works even though buyer 1 is flagged. It sends what is left to the buyer and closes pocket A. The note stays exactly as it was.',
+      'Returning still works even though buyer 1 is flagged. The rest goes back to the buyer and pocket A closes. The note stays exactly as written.',
     button: 'Return the rest of pocket A',
     path: '/api/judge/return-rest',
     testid: 'step-return-rest',
@@ -87,10 +88,10 @@ const STEPS: StepDef[] = [
   {
     key: 'pushUnknown',
     prev: 'returnRest',
-    title: '6. Push 30 test dollars straight to pocket C, around the door',
+    title: '6. 30 test dollars pushed straight to pocket C',
     description:
-      'Nobody calls knock. The coins just land at the pocket address, so there is no trusted sender. The page shows the money as sender unknown. The owner may accept it, but the note must say “sender unknown” forever.',
-    button: 'Push 30 to C, owner accepts unknown money',
+      'The thief skips knock and sends coins straight to the pocket address. Nobody called, so there is no trusted sender. The owner can accept — but the note says “sender unknown” forever.',
+    button: 'Push 30 to C, accept unknown money',
     path: '/api/judge/push-unknown',
     testid: 'step-push-unknown',
   },
@@ -98,8 +99,8 @@ const STEPS: StepDef[] = [
 
 const POCKET_TITLES: Record<'A' | 'B' | 'C', string> = {
   A: 'Pocket A — clean payment, then flagged later',
-  B: 'Pocket B — separate buyer keeps paying',
-  C: 'Pocket C — flagged thief and push-around-the-door',
+  B: 'Pocket B — separate buyer, still paying',
+  C: 'Pocket C — flagged thief, then pushed money',
 };
 
 function refusedBlock(r: { error?: string; code?: number }, detail: string): HTMLElement {
@@ -273,7 +274,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     return callout(
       'blue',
       'Working on Stellar testnet…',
-      h('p', null, 'This sends real testnet transactions and waits for each one. Some steps take 20–60 seconds. Please keep this tab open.'),
+      h('p', null, 'Sending real testnet transactions and waiting for each one. Some steps take 20–60 seconds — keep this tab open.'),
       h('p', { class: 'mono-line', 'data-busy-timer': '1' }, `Working on testnet… ${Math.round((Date.now() - busyStart) / 1000)}s`),
     );
   }
@@ -348,8 +349,8 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     const startCard = card(
       hasSnap ? 'The run so far' : 'Start the run',
       h('p', null, hasSnap
-        ? `Run started ${new Date(snap!.startedAt).toLocaleString()}. Each button below sends a new real testnet transaction with throwaway test accounts.`
-        : 'Press Start. The local server will create three fresh pockets for the throwaway test owner (A, B and C), confirm the test list, and put the test thief on the made-up test list. That takes about 40 seconds and sends real Stellar testnet transactions.'),
+        ? `Started ${new Date(snap!.startedAt).toLocaleString()}. Every button below sends real testnet transactions with throwaway test accounts.`
+        : 'Press Start: three fresh pockets (A, B, C), a newly confirmed test list, and the test thief on it. About 40 seconds of real Stellar testnet transactions.'),
       h('p', { class: 'hint' }, 'Every account here is a throwaway Stellar TESTNET account signed by the local server. The “stolen-money list” is a made-up test list with our own test accounts only — no real people, no real wallet addresses, no real money.'),
       !hasSnap
         ? h('div', { class: 'row gap wrap' }, startButton('Start the run', 'btn btn-primary btn-big'))
@@ -367,8 +368,8 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
 
     // --------------------------------------------------------------- steps
     const stepsCard = card(
-      'Press the buttons in order',
-      h('p', null, 'Each step is one press. Refused actions never become transactions: they are the contract’s real simulated answer and are shown as refused, with no transaction link.'),
+      'Six presses, one story',
+      h('p', { class: 'hint' }, 'One press per step. A refused step is simulation only — the contract’s real answer, and no transaction is sent.'),
       h(
         'ol',
         { class: 'steps-list' },
@@ -408,7 +409,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     const accountsCard = hasSnap
       ? card(
           'Throwaway test accounts (testnet only)',
-          h('p', { class: 'hint' }, 'All are throwaway Stellar testnet accounts. The local server holds their testnet keys in the git-ignored .env so the judge can press one button. Test dollars are our own test token (KNOCKUSD) with no real value.'),
+          h('p', { class: 'hint' }, 'Throwaway Stellar testnet accounts. The local server keeps their keys in the git-ignored .env so one press can sign for them. Test dollars are our own KNOCKUSD token — no real value.'),
           h(
             'dl',
             { class: 'kv' },
@@ -422,27 +423,34 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
             h('dd', null, h('code', { class: 'wrap' }, snap!.accounts.thief), ' · test dollars: ', fmtDollars(snap!.balances.thief), ' · ', pocketLookBadge(snap!, snap!.accounts.thief)),
             h('dt', null, 'Test merchant (gets paid)'),
             h('dd', null, h('code', { class: 'wrap' }, snap!.merchant), ' · test dollars: ', fmtDollars(snap!.balances.merchant)),
-            h('dt', null, 'Test list contract'),
-            h('dd', null, addrAnchor(cfg, cfg.contracts.list)),
-            h('dt', null, 'Keepers (2 of 3 must agree)'),
+          ),
+          detailsBox(
+            'Contracts and keepers',
             h(
-              'dd',
-              null,
+              'dl',
+              { class: 'kv' },
+              h('dt', null, 'Test list contract'),
+              h('dd', null, addrAnchor(cfg, cfg.contracts.list)),
+              h('dt', null, 'Keepers (2 of 3 must agree)'),
               h(
-                'ul',
-                { class: 'plain-list' },
-                cfg.keepers.map((k) => h('li', null, `${k.name}: `, h('code', { class: 'wrap small' }, k.publicKey))),
+                'dd',
+                null,
+                h(
+                  'ul',
+                  { class: 'plain-list' },
+                  cfg.keepers.map((k) => h('li', null, `${k.name}: `, h('code', { class: 'wrap small' }, k.publicKey))),
+                ),
               ),
+              h('dt', null, 'Factory contract'),
+              h('dd', null, addrAnchor(cfg, cfg.contracts.factory)),
             ),
-            h('dt', null, 'Factory contract'),
-            h('dd', null, addrAnchor(cfg, cfg.contracts.factory)),
           ),
         )
       : null;
 
     const pocketCards = hasSnap
       ? [
-          card('What happened to each pocket', h('p', { class: 'hint' }, 'Three pockets, three separate contract addresses. A later flag stops only the pocket whose buyer is flagged; the others keep working.')),
+          card('What happened to each pocket', h('p', { class: 'hint' }, 'Three pockets, three separate contract addresses. A later flag stops only the pocket whose buyer is flagged — the others keep working.')),
           h('div', { class: 'pocket-grid' }, (['A', 'B', 'C'] as const).map((k) => pocketSummary(snap!, k, cfg))),
         ]
       : [];
@@ -452,13 +460,14 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
       h(
         'div',
         { class: 'page-head' },
-        h('div', null, h('h1', null, 'Try to break it'), h('p', { class: 'lead' }, 'Be the judge: play a flagged thief whose money is refused, send clean money that is accepted, then flag that sender later and watch only that one pocket stop while another still pays.')),
+        h('div', null, h('h1', null, 'Try to break it'), h('p', { class: 'lead' }, 'Be the flagged thief, then the clean buyer, then the keeper who flags them. Six presses on real Stellar testnet — watch one pocket stop while another keeps paying.')),
         badge('amber', 'real Stellar testnet · throwaway accounts'),
       ),
-      callout(
-        'blue',
-        'No stand-in, no mock: every step is real testnet',
-        h('p', null, 'This page drives the real contracts on Stellar testnet with throwaway test accounts signed by the local server. Accepted and refused steps use the same contracts and the same test list. A step marked “refused” is the contract’s real simulated answer — no transaction was sent and no money moved.'),
+      h(
+        'p',
+        { class: 'page-note' },
+        h('strong', null, 'No stand-in, no mock: every step is real testnet'),
+        ' — the same contracts and test list this app uses. A “refused” step is the contract’s simulated answer and sends nothing.',
       ),
       busyCallout(),
       err ? callout('red', 'That step did not finish', h('p', { 'data-testid': 'judge-error' }, err)) : null,
@@ -469,14 +478,12 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
       hasSnap
         ? h(
             'div',
-            { class: 'card card-quiet' },
-            h('h2', { class: 'card-title' }, 'Start over'),
-            h('p', { class: 'hint' }, 'Starting over creates three new pockets, confirms the list and flags the test thief again. Real testnet transactions; the old pockets stay on testnet untouched.'),
-            h('div', { class: 'row gap wrap' }, startButton('Start over with fresh pockets', 'btn')),
+            { class: 'row between gap wrap start-over' },
+            h('span', { class: 'hint' }, 'Start over opens three new pockets. The old ones stay on testnet, untouched.'),
+            startButton('Start over with fresh pockets', 'btn btn-small'),
           )
         : null,
-      callout(
-        'blue',
+      detailsBox(
         'What this page does and does not prove',
         h('p', null, 'It proves on testnet that: a flagged buyer’s plain accept is refused; a clean payment is accepted with a dated note; flagging that buyer later stops spending from that pocket while another pocket still pays; the owner can still return the remaining money to the buyer; and money pushed straight to a pocket is labelled sender unknown forever.'),
         h('p', null, 'It does not prove the money was stolen or clean. KNOCK cannot know that before someone reports it, and it cannot stop a freeze. This does not stop a freeze and is not legal advice.'),

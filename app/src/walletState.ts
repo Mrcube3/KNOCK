@@ -116,7 +116,7 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
           try {
             const r = await fundWithXlm(addr);
             msg.className = 'status-line status-green';
-            msg.textContent = r.newlyFunded ? 'Friendbot sent test XLM. Now get test dollars.' : 'This account already has test XLM.';
+            msg.textContent = r.newlyFunded ? 'Friendbot sent test XLM. Next: get test dollars.' : 'This account already has test XLM.';
           } catch (e: any) {
             msg.className = 'status-line status-red';
             msg.textContent = e?.message || 'Friendbot did not answer';
@@ -138,7 +138,7 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
             const r = await getTestDollars(addr, cfg);
             if (r.ok) {
               msg.className = 'status-line status-green';
-              msg.textContent = '1,000 test dollars arrived.';
+              msg.textContent = '1,000 test dollars added to your testnet wallet.';
             } else {
               msg.className = 'status-line status-red';
               msg.textContent = r.error?.message || 'Could not get test dollars';

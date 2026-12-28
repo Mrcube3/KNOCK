@@ -25,9 +25,9 @@ Press the six buttons in order (time-lapse the waiting; show each green *Done �
 1. **Test thief pays pocket C.** — "The flagged thief pays. The money waits at the door."
 2. **Owner tries Accept, then refuses.** — "The owner tries a plain Accept. The contract refuses — simulation only, nothing sent, no transaction link. So the owner refuses: the money goes back to the thief, and no note is written."
 3. **Buyer 1 pays pocket A, owner accepts.** — "A clean buyer pays pocket A. The owner accepts, and the contract writes the dated note."
-4. **Flag buyer 1 later, try A, use B.** — "Now two keepers flag that buyer. Spending from pocket A is refused, and its note never changes. At the same time, buyer 2 pays pocket B, the owner accepts and spends ten — a separate pocket with a separate buyer still works."
+4. **Flag buyer 1, try A, spend from B.** — "Now two keepers flag that buyer. Spending from pocket A is refused, and its note never changes. At the same time, buyer 2 pays pocket B, the owner accepts and spends ten — a separate pocket with a separate buyer still works."
 5. **Return the rest of pocket A.** — "The owner returns what is left to the flagged buyer. It works even while flagged."
-6. **Push 30 to C, owner accepts unknown money.** — "Someone pushes money straight into pocket C, around the door. There is no trusted sender, so it's shown as sender unknown — and the note says sender unknown forever."
+6. **Push 30 to C, accept unknown money.** — "Someone pushes money straight into pocket C, around the door. There is no trusted sender, so it's shown as sender unknown — and the note says sender unknown forever."
 
 ## 1:25–1:45 — Proof page
 

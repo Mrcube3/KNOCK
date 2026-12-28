@@ -78,14 +78,14 @@ function pocketCard(item: PocketListItem, cfg: Config, list: { version: number; 
       ? h('p', { class: 'hint' }, 'Empty — no payment yet.')
       : kv(rows),
     st.state === 'Waiting'
-      ? h('p', { class: 'hint' }, 'Money is waiting at the door. It is not the owner’s until the owner accepts. The buyer or owner can still send it back.')
+      ? h('p', { class: 'hint' }, 'Waiting at the door — not the owner’s until accepted. The buyer or the owner can still send it back.')
       : null,
     st.state === 'Accepted' && st.note && st.note.from.kind === 'known'
-      ? h('p', { class: 'hint' }, 'Each accepted payment lives alone at this address. A later flag stops spending from this pocket only; the note stays unchanged.')
+      ? h('p', { class: 'hint' }, 'One accepted payment, alone at this address. A later flag stops spending from this pocket only; the note never changes.')
       : null,
     links,
     !frag
-      ? h('p', { class: 'hint' }, 'The deal text is not on-chain and this browser has no saved copy for this pocket. The links still work; open a full link from the seller to see the deal text.')
+      ? h('p', { class: 'hint' }, 'Deal text is not on-chain and this browser has no saved copy. The links still work; open the full link from the seller to see the deal.')
       : null,
   );
 }
@@ -235,7 +235,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
                 },
                 'Cancel',
               ),
-              h('p', { class: 'hint' }, 'Once forgotten, the deal text cannot be recovered on this device unless you still have a link. The chain keeps the fingerprint and notes.'),
+              h('p', { class: 'hint' }, 'Once forgotten, this device cannot show the deal text again unless you still have a link. The chain keeps the fingerprint and the notes.'),
             )
         : null,
     );
@@ -248,7 +248,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
       body = [
         card(
           null,
-          callout('amber', 'Connect Freighter to see your pockets', h('p', null, 'Connect the owner wallet above (set Freighter to Testnet), or switch to the throwaway test owner account.')),
+          callout('amber', 'Connect Freighter to see your pockets', h('p', null, 'Connect the owner wallet above (set Freighter to Testnet), or switch to the throwaway test owner.')),
         ),
       ];
     } else if (loadErr) {
@@ -276,10 +276,10 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
           'p',
           { class: 'hint' },
           `Test list version ${list.version}, last confirmed ${fmtDate(list.confirmed)}. `,
-          fresh ? 'Fresh (within one hour).' : 'OLD — accepting or spending is refused until a keeper confirms the list is fresh.',
+          fresh ? 'Fresh (within the last hour).' : 'STALE — accepting or spending is refused until a keeper confirms the list again.',
         ),
         !fresh
-          ? callout('amber', 'The test list is old', h('p', null, 'No pocket can accept or spend for a known buyer right now. Returning what is left to the buyer still works. A keeper must confirm the list again.'))
+          ? callout('amber', 'The test list is old', h('p', null, 'No pocket can accept or spend for a known buyer right now. Returning what is left to the buyer still works. A keeper has to confirm the list again.'))
           : null,
         h(
           'div',
@@ -326,7 +326,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
         head,
         ...(data.items.length
           ? data.items.map((item) => pocketCard(item, cfg, list, data!.now))
-          : [card(null, h('p', { class: 'hint' }, 'This page is empty.'))]),
+          : [card(null, h('p', { class: 'hint' }, 'Nothing on this page.'))]),
       ];
     }
 
@@ -335,14 +335,14 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
       h(
         'div',
         { class: 'page-head' },
-        h('div', null, h('h1', null, 'Pockets'), h('p', { class: 'lead' }, 'Every accepted payment lives alone at its own address. See what is left and any warning.')),
+        h('div', null, h('h1', null, 'Pockets'), h('p', { class: 'lead' }, 'One address per accepted payment. See what is left in each pocket — and which buyers are flagged right now.')),
       ),
       modeCard,
       savedCard,
       ...body,
       callout(
         'blue',
-        'Remember what green means',
+        'What green means here',
         h('p', null, 'Green means “not on this list at this time”. It never means safe or clean. The list is a made-up test list run by three keepers on testnet; two must agree to flag or unflag. Keepers cannot move money, open pockets or change notes. A later flag stops spending from that one pocket only and never rewrites its note.'),
       ),
     );

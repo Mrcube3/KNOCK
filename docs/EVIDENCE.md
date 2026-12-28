@@ -162,28 +162,45 @@ Command: `npm run build` — 2026-12-27. Output:
 > tsc --noEmit -p app && vite build app
 vite v8.4.6 building client environment for production...
 ✓ 21 modules transformed.
-app/dist/index.html                   0.72 kB │ gzip:  0.41 kB
-app/dist/assets/index-CcnNTwNn.css   11.29 kB │ gzip:  3.07 kB
-app/dist/assets/index-C0wJ0045.js   111.52 kB │ gzip: 31.87 kB
-✓ built in 86ms
+app/dist/index.html                   0.72 kB │ gzip:  0.42 kB
+app/dist/assets/index-B1USA7cG.css   22.49 kB │ gzip:  5.65 kB
+app/dist/assets/index-DDeOk0Nl.js   113.12 kB │ gzip: 32.59 kB
+✓ built in 95ms
 ```
 
 Command: `npm run test:logic` — 2026-12-27. Output: `ok 1` … `ok 14`, `14 checks passed.` It checks the browser SHA-256 (`app/src/sha256.ts`) against `node:crypto` (block boundaries, unicode, 200 random inputs), the browser fingerprint and link encoding (`app/src/deal.ts`) against the server copy (`scripts/lib/deal.mjs`), tamper detection, damaged-fragment rejection, and re-hashes the deals recorded in `deployments/testnet.json` to the fingerprints fixed on testnet.
+
+### Copy, visual language and mobile pass — WRITTEN, screenshots TESTED LOCALLY (Chromium)
+
+Dates: 2026-12-27 late night and 2026-12-28 (Lagos time). The owner asked for sharper copy and a layout that works on phones, pointed at the Nouvelle Parfumerie Gandour website case study (`https://dd.nyc/work/nouvelle-parfumerie-gandour-website-trade-show-design/`) as a first design-language reference, then shared a screenshot of `notarity.com` and asked for that colour match.
+
+- **Copy:** every page's lead, hints, cards and errors were rewritten in a shorter, concrete KNOCK voice (door, pocket, dated note, test list). All Playwright-asserted strings and required honesty sentences were kept (for example `No stand-in, no mock: every step is real testnet`, `Every account here is a throwaway Stellar TESTNET account`, `Green means “not on this list at this time”. It never means safe or clean.`, `This does not stop a freeze and is not legal advice.`). README and `docs/VIDEO.md` button names were updated to match the current on-screen labels.
+- **Visual language (inspired, nothing copied):** final palette follows the notarity.com screenshot: clean white canvas with soft violet/lavender light (`#efeaff`, `#f4f2ff`), deep indigo ink (`#17143a`), bold geometric sans headlines (system fonts only — no web fonts loaded), rounded cards (`16–18px`), pill-shaped buttons, a vivid indigo-to-violet primary action (`#5b4bf0 → #7c5cff`), an outlined white secondary pill, a centred lavender-gradient hero with subtle arch line art, a deep indigo statement band, and a rounded-square gradient arch/door mark in the top bar. An earlier pass used a warm-paper/cobalt/clay editorial palette; the owner preferred this violet/indigo direction. No images, fonts, text, assets or code were taken from either site; README says so in a design note.
+- **Mobile pass (`app/src/styles.css`):** 4-column single-line nav grid, touch targets at least 44px for buttons (48px inputs/primary), 16px form controls on phones to stop iOS zoom, single-column key/value lists, full-width main actions, collapsed secondary info in native `<details>`, safe-area padding and tighter spacing. The top bar is static on phones (so the brand + 4 tabs do not eat the viewport) and sticky on desktop. No markup semantics or form labels needed for tests were removed.
+- **Screenshot check (built app + local server, Chromium 1260, final palette):** full-page screenshots at `390x844` (home, judge, buyer, door, proof, pockets, spend) and `1280x900` (same pages) with `document.documentElement.scrollWidth == clientWidth` on every page (390 == 390; 1280 == 1280); top-of-page shots at `360x780` for home, judge and buyer also measured 360 == 360 (no horizontal overflow). Page heights at 390: home 2204, judge 2442, buyer 3676, door 3566, proof 5151, pockets 1266, spend 844. Final screenshots: `/private/var/folders/51/5bv3ygjd7g95lhdsqf4ldhqr0000gn/T/opencode/knock-violet/`. This is Chromium device emulation, not a real phone: `WORKS ON A REAL DEVICE` is still not claimed.
+
+### Testnet resilience fixes (after observed congestion) — WRITTEN, re-tested below
+
+During the copy/UI pass two real testnet failures were observed in `/tmp/knock-e2e-ui-simplify-2.log` and `/tmp/knock-server.log`:
+1. Test 3 failed at `buyer-owner.spec.ts:134` because the thief showed "not on this list at this time". Root cause: `/api/test/flag` returned `already: true` for an existing warning without renewing it, and the earlier warning ended before test 3 ran. Fix in `app/server/server.mjs`: `/api/test/flag` now unflags an active warning and writes a fresh one with a full hour left.
+2. The judge run logged `POST /api/judge/start -> 500 (76297 ms)` with `transaction ... not confirmed after 45000 ms`. Fix in `scripts/lib/chain.mjs` and `app/server/server.mjs`: transient RPC errors (queue full, timeouts, 429/502/503/504 and safe pre-inclusion rejections) are retried with backoff; `pollTx` now waits 75 s and re-broadcasts the exact same signed transaction (same hash) when RPC reports `NOT_FOUND`; real contract simulation refusals are returned unchanged, never retried and never mocked. No test was skipped, weakened or given retries.
 
 ### Playwright end-to-end — WORKS ON TESTNET
 
 Command: `npm run test:e2e` (server on `http://127.0.0.1:8787`, Chromium 1260, one worker, real Stellar testnet) — 2026-12-27. Output:
 ```
 Running 6 tests using 1 worker
-  ✓  1 app/tests/buyer-owner.spec.ts:11:3 › Buyer and owner finish a deal using only the pages (Stellar testnet) › new deal → buyer 1 pays → owner accepts → pockets → spend 10 → return the rest → proof (59.8s)
-  ✓  2 app/tests/buyer-owner.spec.ts:107:3 › … › owner refuses a waiting payment: the money goes back to buyer 2 and no note is written (31.4s)
-  ✓  3 app/tests/buyer-owner.spec.ts:128:3 › … › flagged buyer: plain Accept is refused (simulation only); Accept anyway needs a second step and writes a warned note (29.1s)
-  ✓  4 app/tests/buyer-owner.spec.ts:175:3 › … › a tampered deal link is refused on the buyer page and fails the proof check (13.0s)
-  ✓  5 app/tests/buyer-owner.spec.ts:210:3 › … › new deal form refuses a zero price without sending anything (892ms)
+  ✓  1 app/tests/buyer-owner.spec.ts:11:3 › Buyer and owner finish a deal using only the pages (Stellar testnet) › new deal → buyer 1 pays → owner accepts → pockets → spend 10 → return the rest → proof (1.0m)
+  ✓  2 app/tests/buyer-owner.spec.ts:107:3 › … › owner refuses a waiting payment: the money goes back to buyer 2 and no note is written (31.5s)
+  ✓  3 app/tests/buyer-owner.spec.ts:128:3 › … › flagged buyer: plain Accept is refused (simulation only); Accept anyway needs a second step and writes a warned note (32.2s)
+  ✓  4 app/tests/buyer-owner.spec.ts:175:3 › … › a tampered deal link is refused on the buyer page and fails the proof check (14.4s)
+  ✓  5 app/tests/buyer-owner.spec.ts:210:3 › … › new deal form refuses a zero price without sending anything (986ms)
   ✓  6 app/tests/judge.spec.ts:7:3 › Judge page — try to break it, in order › the six steps run on testnet and show honest refusals and notes (1.6m)
 
-  6 passed (4.0m)
+  6 passed (4.2m)
 ```
+
+This final rerun (2026-12-28 afternoon, log `/private/var/folders/51/5bv3ygjd7g95lhdsqf4ldhqr0000gn/T/opencode/knock-e2e-violet.log`) ran on the final violet/indigo CSS. Test 3 passed with the `/api/test/flag` warning-refresh fix, and the judge run passed with the 75 s poll/resend change; no retries, no skipped or weakened tests.
 
 What those tests really did on testnet (throwaway test accounts signed by the local server; the test list is made-up):
 1. New deal page → pocket created; buyer page shows the deal and the fingerprint check; buyer 1 pays; money waits at the door; owner page shows "not on this list at this time"; owner accepts; note shows from buyer 1, 25.00 test dollars, warning shown: no, accepted anyway: no; Pockets page lists the payment; Spend page pays 10 of 25 to the test merchant and shows 15.00 left; an attempt to spend 99 is refused by the form before any network call; owner returns the remaining 15 via the second-step confirm, pocket becomes returned and the note is unchanged; proof page shows deal matches, note, and Horizon testnet finds the transaction and says it succeeded; pasting the accept tx hash into the proof page check also succeeds.
@@ -239,6 +256,7 @@ Output (log `/tmp/knock-contracts-check.log`, exit 0): `cargo fmt` and `cargo cl
 
 - **README claims check:** every contract ID, transaction hash, fee number and test count in `README.md` comes from `deployments/testnet.json`, Horizon testnet, or the commands recorded above. Forbidden-claim grep over `README.md`, `docs/*`, `app/src`, `app/server` found only negations ("not audited", "not production-ready") and the required honest wording; no "secure", "unhackable", "production-ready" or similar claim.
 - **Transaction links:** Python check over every `stellar.expert/explorer/testnet/tx/<hash>` link in `README.md` (19 unique hashes) — Horizon testnet `GET /transactions/<hash>` returned `successful: true` for all 19. (In an earlier pass, all 19 transaction hashes in `deployments/testnet.json` were checked the same way; values that are WASM hashes, fingerprints or secrets are not transactions.)
+- **Final re-check after UI/resilience edits (2026-12-28):** Node secret scan over 116 project files (excluding `.env`, `node_modules`, `target`, `dist`, `test-results`, `reference`) plus the full `git log --all -p`: `{"secretValues":10,"filesChecked":116,"fileHits":[],"historySecretHits":0,"seedPatternMatchesInHistory":0}` (values never printed). Forbidden-claim grep over `README.md`, `docs`, `app/src`, `app/server` returned no affirmative hits. `npm run build` passed (output above); `npm run test:e2e` passed 6/6 (output above).
 - **Secrets:** Node script compared the 10 throwaway secret values in `.env` (never printed) against all 126 tracked files and the full `git log --all -p` history, and searched for the Stellar secret-seed pattern `S[A-Z2-7]{55}`: `secret values checked: 10`, `tracked files checked: 126`, `seed-pattern matches in history: 0`, `hits: []`, `forbidden tracked paths: []` (`.env`, `app/dist/`, `node_modules/`, `test-results/` are not tracked). `deployments/testnet.json` contains only public keys, contract IDs, tx hashes and test-deal links.
 - **Honesty wording on screen:** proof page shows "This does not stop a freeze and is not legal advice."; buyer/door/new-deal pages say green means "not on this list at this time" and never safe or clean; judge page and throwaway-account cards say throwaway testnet accounts and test dollars with no real value.
 - **Not verified in this session:** Stellar Expert's contract API returned HTTP 403 to a scripted request (bot protection), so contract explorer pages were not re-fetched by script; contract existence was verified through the deploy script's RPC reads, flows and Horizon transactions. The official DoraHacks rules page was not re-fetched (recorded in `BUILD_PROMPT.md`); the owner should re-read it before submitting.

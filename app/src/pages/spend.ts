@@ -255,7 +255,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       } else {
         empty = card(
           'No accepted money to spend yet',
-          h('p', null, 'Only accepted payments can be spent, and only while the buyer is not on the test list and the list is fresh.'),
+          h('p', null, 'Only accepted payments can be spent — and only while that buyer is not on the test list and the list is fresh.'),
           h('div', { class: 'row gap wrap' }, h('a', { href: '#/pockets', class: 'btn btn-primary' }, 'See pockets'), h('a', { href: '#/', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
         );
       }
@@ -302,10 +302,10 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       });
       chooseCard = card(
         'Choose one accepted pocket',
-        h('p', null, `${candidates.length} accepted pocket${candidates.length === 1 ? '' : 's'} with money left for ${short(owner || '', 6)}. Each one is separate: a later flag can stop one pocket while another still pays.`),
+        h('p', null, `${candidates.length} accepted pocket${candidates.length === 1 ? '' : 's'} with money left for ${short(owner || '', 6)}. Each is separate: a later flag can stop one while another still pays.`),
         h('label', { for: 'spend-pocket' }, 'Pocket'),
         select,
-        h('p', { class: 'hint' }, 'Only pockets with accepted money left are listed here. Pockets waiting at the door cannot be spent.'),
+        h('p', { class: 'hint' }, 'Only pockets with accepted money left appear here. Money still waiting at the door cannot be spent.'),
       );
     }
 
@@ -439,7 +439,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       h(
         'div',
         { class: 'page-head' },
-        h('div', null, h('h1', null, 'Spend'), h('p', { class: 'lead' }, 'Choose one accepted pocket and pay someone from it. Refused while the buyer is on the test list or the list is old.')),
+        h('div', null, h('h1', null, 'Spend'), h('p', { class: 'lead' }, 'Choose one accepted pocket and pay someone from it. Spending stops if that pocket’s buyer is flagged or the list is stale.')),
         stateBadge(st.state, st.expired),
       ),
       sourceCard,

@@ -39,8 +39,8 @@ const TEST_TITLES: Record<TestKey, string> = {
 
 const TEST_DESCRIPTIONS: Record<TestKey, string> = {
   buyer1: 'Pays the exact price. The owner can accept.',
-  buyer2: 'Pays the exact price. Used to show a second pocket still works.',
-  thief: 'Flagged on the test list. Money can still wait at the door; the owner sees red and a plain accept is refused.',
+  buyer2: 'Pays the exact price. Shows a second pocket keeps working when buyer 1 is flagged.',
+  thief: 'Flagged on the test list. Their money can still wait at the door — the owner sees red and a plain Accept is refused.',
 };
 
 function lookBadge(l: LookRead | null): HTMLElement {
@@ -172,7 +172,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
         callout(
           'amber',
           'No deal text in this link',
-          h('p', null, 'Ask the seller for the full buyer link. The pocket contract only stores a fingerprint of the deal, so the text cannot be shown or checked without the link.'),
+          h('p', null, 'Ask the seller for the full buyer link. The contract stores only a fingerprint, so without the link this page cannot show or check what you would be paying for.'),
         ),
         kv([
           ['Price fixed in the contract', fmtAmount(st.price)],
@@ -180,7 +180,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
           ['Last day', fmtDate(st.last_day)],
           ['Deal fingerprint in the contract', h('code', { class: 'wrap' }, st.deal)],
         ]),
-        callout('blue', 'Paying is turned off on this page without the deal text', h('p', null, 'You cannot see what you are paying for, so this page will not help you pay. Taking money back is still available if you already paid.')),
+        callout('blue', 'Paying is off without the deal text', h('p', null, 'You cannot see what you are paying for, so this page will not take a payment. Taking money back is still available if you already paid.')),
       );
     } else if (dealErr || !deal) {
       dealCard = card(
@@ -198,7 +198,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
         callout(
           'red',
           'The deal text in this link does NOT match this pocket',
-          h('p', null, 'Do not pay. Someone may have edited the link or mixed up two pockets. The contract only accepts the fingerprint and price fixed at creation.'),
+          h('p', null, 'Do not pay. Someone edited the link, or two pockets got mixed up. The contract only accepts the fingerprint and price fixed when the pocket was created.'),
         ),
         kv([
           ['Text in the link says', deal.what],
@@ -222,8 +222,8 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
         callout(
           'green',
           'The deal text matches the fingerprint in the pocket contract',
-          h('p', null, 'The text above comes from the part of the link after #. It is not stored on-chain; this page hashed it again and compared it with the fingerprint fixed when the pocket was created.'),
-          h('p', { class: 'hint' }, 'Anyone with this full link can read the deal text, because the link carries the secret inside the fingerprint.'),
+          h('p', null, 'The text above came from the link’s # fragment and was never stored on-chain. This page hashed it again and matched it to the fingerprint fixed when the pocket was created.'),
+          h('p', { class: 'hint' }, 'Anyone holding this full link can read the deal — the secret lives inside the link, after #.'),
         ),
       );
     }
@@ -272,16 +272,16 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
       ? card(
           'Is this buyer on the test list right now?',
           listSummaryCard(st, data.look, data.list, now),
-          h('p', { class: 'hint' }, 'The list is a made-up test list run by three keepers on testnet. Two keepers must agree to flag an address; a warning ends by itself.'),
+          h('p', { class: 'hint' }, 'A made-up test list run by three keepers on testnet. Two must agree to flag an address; a warning ends by itself unless two renew it.'),
         )
       : null;
 
     // -------------------------------------------------------- wallet actions
     const walletCard = card(
-      'Pay with your wallet (Freighter, testnet)',
-      h('p', null, 'Connect a Stellar testnet wallet. Freighter keeps your key; this page never sees it. Set Freighter to Testnet. You need a little test XLM and test dollars.'),
+      'Pay with Freighter (Stellar testnet)',
+      h('p', null, 'Connect a Stellar testnet wallet. Freighter keeps your key — this page never sees it. Set Freighter to Testnet and hold a little test XLM and test dollars.'),
       buyerWalletPanel(cfg, () => paint()),
-      h('p', { class: 'hint' }, 'Wallets: this build connects Freighter. Exchange support is not claimed. Sending test dollars to a contract address needs a wallet that can sign Stellar contract calls.'),
+      h('p', { class: 'hint' }, 'This build connects Freighter; exchange support is not claimed. Sending test dollars to a contract needs a wallet that can sign Stellar contract calls.'),
       st.state === 'Empty'
         ? [
             h('div', { class: 'row gap wrap' },
@@ -295,12 +295,12 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
               ),
             ),
             !walletAddr
-              ? h('p', { class: 'hint' }, 'Connect Freighter to pay. (Or use a labelled test account below.)')
+              ? h('p', { class: 'hint' }, 'Connect Freighter to pay — or use a labelled throwaway test account below.')
               : !dealUsable
-                ? h('p', { class: 'hint' }, 'Paying is turned off until the full deal link is present and matches this pocket.')
+                ? h('p', { class: 'hint' }, 'Paying stays off until the full deal text is in the link and matches this pocket.')
                 : st.expired
-                  ? h('p', { class: 'hint' }, 'The last day has passed. This pocket is closed for new payments.')
-                  : h('p', { class: 'hint' }, 'Paying approves this deal fingerprint and sends the exact price in one step. One payment per pocket.'),
+                  ? h('p', { class: 'hint' }, 'The last day has passed. This pocket no longer takes payments.')
+                  : h('p', { class: 'hint' }, 'One approval in Freighter: this deal fingerprint, the exact price, one payment per pocket.'),
           ]
         : null,
       st.state === 'Waiting'
@@ -316,25 +316,25 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
               ),
             ),
             !walletAddr
-              ? h('p', { class: 'hint' }, 'Connect Freighter as the buyer (or the owner) to take the waiting money back. (Or use the test account buttons below.)')
+              ? h('p', { class: 'hint' }, 'Connect Freighter as the buyer (or the owner) to take the waiting money back — or use a test account below.')
               : walletAddr !== st.buyer && walletAddr !== st.owner
-                ? h('p', { class: 'hint' }, 'The connected wallet is not the buyer or the owner of this pocket, so it cannot take this money back.')
-                : h('p', { class: 'hint' }, 'Before the owner accepts, the buyer or the owner can send the waiting money back to the buyer. Nothing was accepted, so no note was written.'),
+                ? h('p', { class: 'hint' }, 'This wallet is neither the buyer nor the owner of this pocket, so it cannot take the money back.')
+                : h('p', { class: 'hint' }, 'Until the owner accepts, the buyer or the owner can send the waiting money back. Nothing was accepted, so no note is written.'),
           ]
         : null,
       st.state === 'Accepted'
-        ? callout('green', 'The owner accepted this payment', h('p', null, 'The dated note below was written once by the contract and can never be changed. A later flag does not rewrite it.'))
+        ? callout('green', 'The owner accepted this payment', h('p', null, 'The contract wrote the dated note below once, and it can never change. A later flag does not rewrite it.'))
         : null,
       st.state === 'Returned'
-        ? callout('gray', 'This pocket is closed', h('p', null, st.note ? 'The money was returned. The dated note stays as it was.' : 'The money was returned to the buyer. No note was written.'))
+        ? callout('gray', 'This pocket is closed', h('p', null, st.note ? 'The remainder went back to the buyer. The dated note stays exactly as it was.' : 'The money went back to the buyer. Nothing was accepted, so no note was written.'))
         : null,
       last && last.scope === 'wallet' ? resultView(last.result, cfg, last.okText) : null,
     );
 
     // --------------------------------------------------------- test actions
     const testCard = card(
-      'Or use a throwaway test account (server signs, testnet only)',
-      testAccountNote(cfg, 'These are throwaway Stellar testnet accounts. The local server signs for them so a judge can try the buyer side in one press. They are not real people or real wallets. The test list is a made-up list.'),
+      'Or pay as a throwaway test buyer (server signs, testnet only)',
+      testAccountNote(cfg, 'Throwaway Stellar testnet accounts, signed by the local server so you can try the buyer side in one press. Not real people, not real wallets, not a real list.'),
       st.state === 'Empty'
         ? [
             st.expired ? callout('amber', 'The last day has passed', h('p', null, 'This pocket is closed for new payments.')) : null,
@@ -365,7 +365,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
                 ),
               ),
             ),
-            h('p', { class: 'hint' }, 'Each test buyer needs test dollars; the local server tops up its own throwaway test accounts if they run low.'),
+            h('p', { class: 'hint' }, 'The local server tops up its own throwaway test buyers with test dollars if they run low.'),
           ]
         : null,
       st.state === 'Waiting' && st.buyer
@@ -391,12 +391,12 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
                       () => testDo('back', matched, 'The waiting money went back to the buyer. Nothing was accepted and no note was written.'),
                     ),
                   )
-                : h('p', { class: 'hint' }, 'The buyer of this pocket is not one of the throwaway test accounts. Use the buyer’s wallet to take the money back.'),
+                : h('p', { class: 'hint' }, 'This buyer is not one of the throwaway test accounts. Take the money back with the buyer’s wallet.'),
             ];
           })()
         : null,
       st.state !== 'Empty' && st.state !== 'Waiting'
-        ? h('p', { class: 'hint' }, 'This pocket is no longer waiting: payments are one per pocket and no test buyer action is available here.')
+        ? h('p', { class: 'hint' }, 'One payment per pocket. This one is past waiting, so no test buyer action is left here.')
         : null,
       last && last.scope === 'test' ? resultView(last.result, cfg, last.okText) : null,
     );
@@ -415,7 +415,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
       h(
         'div',
         { class: 'page-head' },
-        h('div', null, h('h1', null, 'Buyer page'), h('p', { class: 'lead' }, 'Check the deal, pay the exact price, or take your money back before the owner accepts.')),
+        h('div', null, h('h1', null, 'Buyer page'), h('p', { class: 'lead' }, 'Check what you are buying, pay the exact price, or take your money back before the owner accepts.')),
         stateBadge(st.state, st.expired),
       ),
       dealCard,
@@ -429,8 +429,8 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
       proofRow,
       callout(
         'blue',
-        'What is public, and what green means',
-        h('p', null, 'On-chain, anyone can see the pocket address, the owner, the buyer once someone pays, the amounts and the times. The deal text and its secret are not on-chain.'),
+        'What is public — and what green really means',
+        h('p', null, 'Public on-chain: the pocket address, owner, buyer once someone pays, amounts and times. The deal text and its secret never go on-chain.'),
         h('p', null, 'Green means “not on this list at this time”. It never means safe or clean. KNOCK cannot know money is stolen before someone reports it, and it cannot stop a freeze.'),
       ),
     );

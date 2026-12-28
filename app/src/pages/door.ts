@@ -193,7 +193,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         callout(
           'green',
           'The deal text matches the fingerprint in the pocket contract',
-          h('p', null, 'Only the fingerprint is on-chain. The text comes from the link after # (which carries the secret inside the fingerprint).'),
+          h('p', null, 'Only the fingerprint is on-chain. This text came from the link after #, along with the secret hashed into it.'),
         ),
       );
     } else if (showMismatch) {
@@ -202,7 +202,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         callout(
           'red',
           'The deal text in this link does NOT match this pocket',
-          h('p', null, 'Do not trust the text in this link. The rows below come from the pocket contract itself. Accepting or refusing still uses the fingerprint fixed in the contract.'),
+          h('p', null, 'Do not trust the text in this link. The rows below are read straight from the pocket contract, and accepting or refusing always uses that fingerprint.'),
         ),
         kv(chainRows),
         callout('red', 'Text in the untrusted link (not shown as the deal)', h('p', null, h('code', { class: 'wrap' }, linkDeal?.what || '—'))),
@@ -212,7 +212,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         'The deal',
         callout('red', 'The deal data in this link is damaged', h('p', null, linkDealErr)),
         kv(chainRows),
-        h('p', { class: 'hint' }, 'You can still accept or refuse: the contract uses the fingerprint fixed in the pocket. To see the deal text, open the link the seller sent you.'),
+        h('p', { class: 'hint' }, 'You can still accept or refuse: the contract checks the fingerprint fixed in the pocket. To see the deal text, open the full link the seller sent you.'),
       );
     } else {
       dealCard = card(
@@ -220,7 +220,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         callout(
           'amber',
           'Deal text is not in this link',
-          h('p', null, 'This page can still accept or refuse, because the contract uses the fingerprint fixed in the pocket. The text itself lives only in the buyer/owner links; this browser has no saved copy for this pocket.'),
+          h('p', null, 'You can still accept or refuse — the contract checks the fingerprint fixed in the pocket. The text lives only in the buyer and owner links, and this browser has no saved copy.'),
         ),
         kv(chainRows),
       );
@@ -261,7 +261,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
           data.look
             ? listSummaryCard(st, data.look, data.list, now)
             : callout('amber', 'List data is not usable', h('p', null, 'The list answer could not be read, so a plain accept is refused.')),
-          h('p', { class: 'hint' }, 'The test list is made up for testnet. Three keepers run it; two must agree to flag or unflag an address. A warning ends by itself unless two keepers renew it. Keepers cannot move money, open pockets or change notes.'),
+          h('p', { class: 'hint' }, 'A made-up test list run by three keepers on testnet. Two must agree to flag or unflag; a warning ends by itself unless two renew it. Keepers cannot move money, open pockets or change notes.'),
         )
       : null;
 
@@ -312,10 +312,10 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
             walletAddr && !walletIsOwner
               ? callout('red', 'This wallet is not the owner', h('p', null, `The connected wallet is ${walletAddr}. The owner of this pocket is ${st.owner}. Owner actions below will not go through until the owner wallet is connected, or choose the throwaway test owner account.`))
               : !walletAddr
-                ? h('p', { class: 'hint' }, 'Connect the owner’s Freighter wallet (testnet) to use owner actions.')
-                : h('p', { class: 'hint' }, 'This is the owner wallet. Freighter will ask you to approve each owner action.'),
+                ? h('p', { class: 'hint' }, 'Connect the owner’s Freighter wallet (testnet) to unlock owner actions.')
+                : h('p', { class: 'hint' }, 'This is the owner wallet. Freighter asks you to approve each owner action.'),
           ]
-        : testAccountNote(cfg, 'The pocket owner is a throwaway testnet account. The local server signs owner actions for it. This is for judges and demos only; never send real money to it.'),
+        : testAccountNote(cfg, 'The owner here is a throwaway testnet account, signed by the local server for judges and demos. Never send real money to it.'),
     );
 
     // ------------------------------------------------------- action panels
@@ -351,7 +351,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
               act('back', {}, 'Refused. The waiting money went back to the buyer. No note was written.'),
             ),
           ),
-          h('p', { class: 'hint' }, 'Accept checks the list freshness and the deal fingerprint, then writes the note with Stellar’s time. Refuse calls the contract’s back function and sends the waiting money only to the buyer.'),
+          h('p', { class: 'hint' }, 'Accept checks list freshness and the deal fingerprint, then writes the note with Stellar’s time. Refuse sends the waiting money back to the buyer — and only to the buyer.'),
           flagged
             ? h(
                 'div',
@@ -423,8 +423,8 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         card(
           'This pocket is closed',
           h('p', null, st.note
-            ? 'What was left was returned to the buyer. The dated note stays exactly as it was.'
-            : 'The money went back to the buyer. Nothing was accepted and no note was written.'),
+            ? 'The remainder went back to the buyer. The dated note stays exactly as it was.'
+            : 'The money went back to the buyer. Nothing was accepted, so no note was written.'),
         ),
       );
     }
@@ -473,7 +473,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
                     'div',
                     { class: 'second-step' },
                     h('h3', null, `Return ${fmtAmount(returnable.toString())} to the buyer`),
-                    h('p', { class: 'hint' }, 'Returning sends what is left to the buyer and closes the pocket. It works even when the buyer is flagged or the list is old. The note stays unchanged. This cannot be undone.'),
+                    h('p', { class: 'hint' }, 'Sends what is left to the buyer and closes the pocket. Works even when the buyer is flagged or the list is old. The note stays unchanged. This cannot be undone.'),
                     h(
                       'div',
                       { class: 'row gap wrap' },
@@ -596,7 +596,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
       h(
         'div',
         { class: 'page-head' },
-        h('div', null, h('h1', null, 'At the door'), h('p', { class: 'lead' }, 'Money waits here until you say yes. Check the deal, the list and the buyer, then accept or refuse.')),
+        h('div', null, h('h1', null, 'At the door'), h('p', { class: 'lead' }, 'Money waits here until you say yes. Check the deal, the list and the buyer — then accept or refuse.')),
         stateBadge(st.state, st.expired),
       ),
       topResult,
@@ -610,7 +610,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
       h(
         'div',
         { class: 'card card-quiet' },
-        h('h2', { class: 'card-title' }, 'More for this pocket'),
+        h('h2', { class: 'card-title' }, 'Pocket links'),
         linksRow,
         saved?.tx ? h('p', { class: 'hint' }, 'Create transaction: ', h('a', { href: `${cfg.explorer}/tx/${saved.tx}`, target: '_blank', rel: 'noopener noreferrer', class: 'tx-link' }, saved.tx)) : null,
       ),
@@ -618,7 +618,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         'blue',
         'What the list can and cannot tell you',
         h('p', null, 'Green means “not on this list at this time”. It never means safe or clean. KNOCK cannot know money is stolen before someone reports it, and it cannot stop a freeze. Three keepers run the test list; two must agree. Keepers cannot move money, open pockets or change notes.'),
-        h('p', null, 'On-chain, anyone can see the pocket address, owner, buyer, amounts and times. The deal text and secret are not on-chain.'),
+        h('p', null, 'Public on-chain: the pocket address, owner, buyer, amounts and times. The deal text and its secret are not on-chain.'),
       ),
     );
   }

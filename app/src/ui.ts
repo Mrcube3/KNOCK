@@ -226,7 +226,7 @@ export function listAdvice(look: Look | null, list: { version: number; confirmed
 }
 
 export function errorText(e: any): string {
-  return (e && e.message) || String(e) || 'something went wrong';
+  return (e && e.message) || String(e) || 'No answer from the server.';
 }
 
 /** Small status line area: replaces text and sets a kind class. */
@@ -303,6 +303,11 @@ export function callout(kind: BadgeKind, title: string | null, ...children: Chil
   );
 }
 
+/** Collapsed secondary information, so the main action stays first. */
+export function detailsBox(summary: string, ...children: Child[]): HTMLElement {
+  return h('details', { class: 'more' }, h('summary', null, summary), h('div', { class: 'more-body' }, ...children));
+}
+
 export function kv(pairs: [string, Child][]): HTMLElement {
   return h(
     'dl',
@@ -347,7 +352,7 @@ export function resultView(result: ActionResult, cfg: Config, okText: string): H
   return callout(
     'red',
     result.failedOnChain ? 'The transaction failed on chain' : 'That did not go through',
-    h('p', null, result.error?.message || 'something went wrong'),
+    h('p', null, result.error?.message || 'No answer from the server.'),
     hash ? h('p', { class: 'mono-line' }, 'Transaction: ', txAnchor(cfg, hash, hash)) : null,
   );
 }

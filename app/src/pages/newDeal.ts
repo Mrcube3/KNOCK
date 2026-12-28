@@ -10,6 +10,7 @@ import {
   addrAnchor,
   callout,
   card,
+  detailsBox,
   errorText,
   fullUrl,
   h,
@@ -51,6 +52,27 @@ function demoLinkRow(cfg: Config, label: string, pocket: string, paths: Record<s
   );
 }
 
+/** Decorative arched-door line art for the home hero (no images, no text). */
+function heroArt(): HTMLElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 260 260');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'hero-art');
+  const el = (tag: string, attrs: Record<string, string>) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    svg.appendChild(node);
+  };
+  el('path', { d: 'M24 236V116a106 106 0 0 1 212 0v120', 'stroke-width': '2.6' });
+  el('path', { d: 'M52 236V118a78 78 0 0 1 156 0v118', 'stroke-width': '1.5', opacity: '0.6' });
+  el('path', { d: 'M130 12v224', 'stroke-width': '1.8' });
+  el('circle', { cx: '130', cy: '150', r: '7', 'stroke-width': '2' });
+  el('circle', { cx: '130', cy: '150', r: '2.4', class: 'hero-art-dot' });
+  el('path', { d: 'M6 236h248M26 248h208', 'stroke-width': '1.5', opacity: '0.55' });
+  return h('div', { class: 'hero-art-wrap', 'aria-hidden': 'true' }, svg);
+}
+
 export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Config): Promise<void> {
   let secret = randomSecretHex();
   let lastResult: { result: any; okText: string } | null = null;
@@ -84,20 +106,20 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
   const sourceSelect = h(
     'select',
     { id: 'owner-source', 'data-testid': 'owner-source' },
-    h('option', { value: 'test' }, 'Throwaway test owner account (server signs; testnet only)'),
-    h('option', { value: 'wallet' }, 'My Freighter wallet (you sign in Freighter)'),
+    h('option', { value: 'test' }, 'Throwaway test owner (server signs)'),
+    h('option', { value: 'wallet' }, 'My Freighter wallet (I sign)'),
   );
-  const createBtn = h('button', { type: 'button', class: 'btn btn-primary', 'data-testid': 'create-deal' }, 'Create the pocket and build the links');
+  const createBtn = h('button', { type: 'button', class: 'btn btn-primary', 'data-testid': 'create-deal' }, 'Create pocket and links');
 
   function paintSource(): void {
     if (sourceSelect.value === 'wallet') {
-      sourceHint.replaceChildren('The pocket owner will be your connected Freighter address. Set Freighter to Testnet.');
+      sourceHint.replaceChildren('Your connected Freighter address becomes the owner. Freighter must be on Testnet.');
       mount(walletHolder, walletBar());
     } else {
       sourceHint.replaceChildren(
-        'The pocket owner will be the labelled throwaway test owner account: ',
+        'Owner address: throwaway test owner ',
         h('code', { class: 'wrap' }, cfg.testAccounts.owner.publicKey),
-        '. This local server signs for that testnet-only test account. Never use real money or a personal wallet with it.',
+        '. The local server signs for it — testnet only, never send real money here.',
       );
       mount(walletHolder);
     }
@@ -127,19 +149,19 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
             'div',
             { class: 'link-grid' },
             linkBox(
-              '1. Send this link to the buyer',
+              '1. Buyer link — send this to the buyer',
               buyerUrl,
-              'The part after # carries the deal text and its 32-byte secret. Browsers do not send it to the server. Anyone with this link can read the deal.',
+              'Everything after # is the deal text and its 32-byte secret. Browsers never send it to the server; anyone holding this link can read the deal.',
             ),
             linkBox(
-              '2. Your owner link: at the door',
+              '2. Owner link — at the door',
               doorUrl,
-              'Shows green, red or “list is old”, and lets you accept, refuse, or accept anyway behind a second step.',
+              'Shows green, red or “list is old”, then lets you accept, refuse, or accept anyway behind a second step.',
             ),
             linkBox(
-              '3. Proof link (share only if you choose)',
+              '3. Proof link — share only if you choose',
               proofUrl,
-              'The note, the check that the deal text matches the fingerprint, and the create transaction.',
+              'The dated note, the fingerprint check, and the create transaction.',
             ),
           ),
           h(
@@ -162,17 +184,17 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
     const ms = new Date(lastDayInput.value).getTime();
     const lastDay = Math.floor(ms / 1000);
     const now = Math.floor(Date.now() / 1000);
-    if (!what) return setError('Write what is sold.');
+    if (!what) return setError('Say what is being sold.');
     if (what.length > 400) return setError('Deal text must be 400 characters or fewer (it travels inside the link).');
     if (price === null) return setError('Price must be a positive amount of test dollars, like 25 or 12.5 (up to 7 decimals).');
-    if (!Number.isFinite(ms)) return setError('Choose a last day.');
+    if (!Number.isFinite(ms)) return setError('Pick a last day.');
     if (lastDay <= now + 30) return setError('The last day must be in the future.');
     if (lastDay > now + 10 * 365 * 86_400) return setError('The last day is too far away.');
 
     const deal: Deal = { what, price: price.toString(), coin: cfg.testDollar.contract, lastDay, secret };
     const fingerprint = dealFingerprintHex(deal);
 
-    setBusy(createBtn, true, sourceSelect.value === 'wallet' ? 'Approve in Freighter…' : 'Creating the pocket on testnet…');
+    setBusy(createBtn, true, sourceSelect.value === 'wallet' ? 'Approve in Freighter…' : 'Opening the pocket on testnet…');
     lastResult = null;
     showResult();
     try {
@@ -196,7 +218,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
         rememberDeal(result.pocket, deal, result.txHash || result.hash);
         lastResult = {
           result: { ...result, deal, fragment: encodeDealFragment(deal) },
-          okText: `Pocket created at ${result.pocket}. Its address is fixed and only this deal can use it.`,
+          okText: `Pocket ${result.pocket} is open. Its address is fixed — only this deal can use it.`,
         };
         secret = randomSecretHex();
       } else {
@@ -221,7 +243,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
 
   const formCard = card(
     'New deal',
-    h('p', null, 'Fill in the deal. KNOCK deploys one small pocket contract for it, owned by you. Nothing about the deal text goes on-chain — only a fingerprint that includes a long random secret.'),
+    h('p', null, 'One small pocket contract, owned by you. The deal text never touches the chain — only a fingerprint salted with a long random secret.'),
     h(
       'div',
       { class: 'form-grid' },
@@ -233,11 +255,12 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       h(
         'div',
         { class: 'fixed-field' },
-        h('strong', null, 'test dollars (KNOCKUSD)'),
-        h('div', { class: 'hint' }, 'This build uses only our test dollar on testnet. XLM is not supported. Contract: ', h('code', { class: 'wrap' }, cfg.testDollar.contract)),
+        h('strong', null, 'Test dollars (KNOCKUSD)'),
+        h('div', { class: 'hint' }, 'The only coin this build handles — XLM is not supported. Contract: ', h('code', { class: 'wrap' }, cfg.testDollar.contract)),
       ),
-      h('label', { for: 'lastday' }, 'Last day (after this, an unpaid pocket closes)'),
+      h('label', { for: 'lastday' }, 'Last day to pay'),
       lastDayInput,
+      h('p', { class: 'hint' }, 'After this, an unpaid pocket closes and the buyer can only take the money back.'),
       h('label', { for: 'owner-source' }, 'Who owns the pocket'),
       sourceSelect,
       sourceHint,
@@ -249,7 +272,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       'p',
       { class: 'hint' },
       'Who can pay: ',
-      'wallets that can sign Stellar testnet contract calls (this build connects Freighter). Exchange support is not claimed. Buyers need a little test XLM and test dollars.',
+      'a wallet that signs Stellar testnet contract calls — this build connects Freighter. Exchange support is not claimed. Buyers need a little test XLM and test dollars.',
     ),
     resultArea,
   );
@@ -261,37 +284,35 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
   showResult();
 
   const flows = cfg.flows;
-  const demoCard = card(
-    'Already on testnet: real flows you can open right now',
-    h('p', null, 'These pockets were created and used by the deploy script with real testnet transactions. Refused actions are real simulation answers; nothing was sent for them.'),
+  const demoDetails = detailsBox(
+    'Four real flows, already on testnet',
+    h('p', { class: 'hint' }, 'Created by the deploy script with real testnet transactions. Refused actions are the contract’s real simulated answers — nothing was sent for them.'),
     h(
       'ul',
       { class: 'demo-list' },
-      demoLinkRow(cfg, 'Accepted: buyer 1 pays 25, owner accepts, owner spends 10 to the merchant.', flows.accepted.pocket, flows.accepted.pagePaths, [
+      demoLinkRow(cfg, 'Accepted — buyer 1 pays 25, owner accepts, 10 goes to the merchant.', flows.accepted.pocket, flows.accepted.pagePaths, [
         { label: 'knock', hash: flows.accepted.txs.knock },
         { label: 'accept', hash: flows.accepted.txs.open },
         { label: 'spend', hash: flows.accepted.txs.pay },
       ]),
-      demoLinkRow(cfg, 'Flagged thief: money waits at the door, plain accept is refused, owner refuses and returns it.', flows.refused.pocket, flows.refused.pagePaths, [
+      demoLinkRow(cfg, 'Refused at the door — flagged thief pays, plain Accept is refused, owner sends it back.', flows.refused.pocket, flows.refused.pagePaths, [
         { label: 'thief pays', hash: flows.refused.knockTx },
         { label: 'returned to thief', hash: flows.refused.backTx },
       ]),
-      demoLinkRow(cfg, 'Flagged later: buyer 1 is flagged after acceptance. Pocket 1 stops (note unchanged); pocket 2 (buyer 2) still pays.', flows.flaggedLater.stopped.pocket, flows.flaggedLater.stopped.pagePaths, [
+      demoLinkRow(cfg, 'Flagged later — buyer 1 is flagged after acceptance. This pocket stops; its note stays.', flows.flaggedLater.stopped.pocket, flows.flaggedLater.stopped.pagePaths, [
         { label: 'flag buyer 1', hash: flows.flaggedLater.stopped.flagTx },
         { label: 'return rest', hash: flows.flaggedLater.stopped.returnTx },
       ]),
-      demoLinkRow(cfg, 'Same moment, separate pocket (buyer 2): pays, accepts and spends normally.', flows.flaggedLater.stillPays.pocket, flows.flaggedLater.stillPays.pagePaths, [
+      demoLinkRow(cfg, 'Same moment, separate pocket — buyer 2 pays, accepts and spends normally.', flows.flaggedLater.stillPays.pocket, flows.flaggedLater.stillPays.pagePaths, [
         { label: 'knock', hash: flows.flaggedLater.stillPays.txs.knock },
         { label: 'accept', hash: flows.flaggedLater.stillPays.txs.open },
         { label: 'spend', hash: flows.flaggedLater.stillPays.txs.pay },
       ]),
     ),
-    h('p', { class: 'hint' }, 'Want buttons for the whole thief → clean → flag-later story? '),
-    h('div', { class: 'row gap wrap' }, h('a', { href: '#/judge', class: 'btn btn-primary' }, 'Try to break it (judge page)')),
   );
 
-  const contractCard = card(
-    'On this testnet deployment',
+  const contractDetails = detailsBox(
+    'The contracts behind this page',
     h(
       'dl',
       { class: 'kv' },
@@ -308,29 +329,47 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
     ),
   );
 
+  const privacyDetails = detailsBox(
+    'Privacy and warnings — read before sharing a link',
+    h('p', null, 'The deal text stays off-chain. Only its fingerprint goes on-chain, salted with a long random secret so simple deals cannot be guessed. Everything after # is the deal text and secret; browsers never send it to the server. Anyone with the full link can read the deal.'),
+    h('p', null, 'Public on-chain: the pocket address, owner, buyer (once someone pays), amounts and times.'),
+    h('p', null, 'Green means “not on this list at this time”. It never means safe or clean. KNOCK cannot know money is stolen before someone reports it, cannot stop a freeze, and no court or exchange has agreed to accept this proof. Two dishonest people can still write a false deal.'),
+  );
+
   mount(
     root,
     h(
-      'div',
+      'section',
       { class: 'hero' },
-      h('h1', null, 'Money waits at the door until you say yes.'),
-      h('p', { class: 'lead' }, 'Nobody can drop stolen money into the money you spend. Each accepted payment lives alone at its own address, with a dated note written by Stellar.'),
       h(
         'div',
-        { class: 'row gap wrap' },
-        h('a', { href: '#/judge', class: 'btn btn-primary' }, 'Play the judge: try to break it'),
-        h('span', { class: 'hint' }, 'or create a deal below'),
+        { class: 'hero-copy' },
+        h('p', { class: 'eyebrow' }, 'One deal · one pocket · one dated note'),
+        h('h1', null, 'Money waits at the door until you say yes.'),
+        h('p', { class: 'lead' }, 'Nobody can slip stolen money into what you spend. Each payment waits at its own door — and only what you accept gets a dated note written by Stellar.'),
+        h(
+          'div',
+          { class: 'hero-actions row gap wrap' },
+          h('a', { href: '#/judge', class: 'btn btn-primary' }, 'Play the judge: try to break it'),
+          h('a', { href: '#new-deal', class: 'btn btn-ghost', onclick: (e: Event) => { e.preventDefault(); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); (whatInput as HTMLTextAreaElement).focus({ preventScroll: true }); } }, 'Create a deal'),
+        ),
       ),
+      heroArt(),
     ),
     formCard,
-    callout(
-      'blue',
-      'Privacy and warnings — read before sharing a link',
-      h('p', null, 'The deal text stays off-chain. Only its fingerprint goes on-chain, and that fingerprint includes a long random secret so simple deals cannot be guessed. The link after # holds the deal text and secret; browsers do not send it to the server. Anyone with the full link can read the deal.'),
-      h('p', null, 'On-chain, the pocket address, owner, buyer (once someone pays), amounts and times are public.'),
-      h('p', null, 'Green means “not on this list at this time”. It never means safe or clean. KNOCK cannot know money is stolen before someone reports it, cannot stop a freeze, and no court or exchange has agreed to accept this proof. Two dishonest people can still write a false deal.'),
+    h(
+      'section',
+      { class: 'band' },
+      h('p', { class: 'band-kicker' }, 'The rule'),
+      h('p', { class: 'band-quote' }, 'KNOCK is for refusing bad money — never for hiding it.'),
+      h(
+        'div',
+        { class: 'band-pillars' },
+        h('span', null, 'Each payment waits at the door'),
+        h('span', null, 'Only you say yes'),
+        h('span', null, 'The dated note never changes'),
+      ),
     ),
-    demoCard,
-    contractCard,
+    h('div', { class: 'more-stack' }, privacyDetails, demoDetails, contractDetails),
   );
 }

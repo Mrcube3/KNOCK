@@ -1,6 +1,6 @@
 # KNOCK status
 
-Updated: 2026-12-27 (night, Lagos time). Session lead: AI agent (OpenCode / DeepSeek V4.1 Flash). Owner: @maris.
+Updated: 2026-12-28 (afternoon, Lagos time). Session lead: AI agent (OpenCode / DeepSeek V4.1 Flash). Owner: @maris.
 
 ## Gate board
 
@@ -10,7 +10,7 @@ Updated: 2026-12-27 (night, Lagos time). Session lead: AI agent (OpenCode / Deep
 | 1. Pocket | **TESTED LOCALLY** | 30 pocket tests incl. all attack tests, honest flows and 3,600-action random test |
 | 2. List and factory | **TESTED LOCALLY** | 10 list tests, 8 factory tests; all three WASM files build with `stellar contract build` |
 | 3. Testnet | **WORKS ON TESTNET** | Owner said yes to the first testnet deployment (rule 14). Everything deployed and redeployed with the same throwaway keys. Accepted, refused and flagged-later flows have real transaction links in `docs/EVIDENCE.md` and `deployments/testnet.json` |
-| 4. Pages | **WORKS ON TESTNET** (buyer + owner flow, desktop Chromium) · **owner phone/iPad test: not done (`WORKS ON A REAL DEVICE` not claimed)** | Playwright drives new deal → buyer pays → owner accepts → pockets → spend → return → proof on real testnet. The gate is not fully finished until the owner tests on their phone and iPad. The Freighter wallet buttons are `WRITTEN` and were not exercised with the real extension in this session |
+| 4. Pages | **WORKS ON TESTNET** (buyer + owner flow, desktop Chromium) · copy/visual/mobile pass **TESTED LOCALLY** in Chromium at 390px, 360px and 320px · **owner phone/iPad test: not done (`WORKS ON A REAL DEVICE` not claimed)** | Playwright drives new deal → buyer pays → owner accepts → pockets → spend → return → proof on real testnet. Pages use the violet/indigo palette requested by the owner (notarity.com screenshot), sharper KNOCK copy, and phone-width layout checks with no horizontal overflow. The gate is not fully finished until the owner tests on their phone and iPad. The Freighter wallet buttons are `WRITTEN` and were not exercised with the real extension in this session |
 | 5. Proof | **WORKS ON TESTNET** | Proof page re-hashes the deal text in the browser, compares with the fingerprint fixed in the pocket, shows the note, and asks Horizon testnet about a transaction (Playwright test passes) |
 | 6. Judge page | **WORKS ON TESTNET** | Six-step "Try to break it" run passes end-to-end in Playwright (about 1.6 min): thief refused, clean accepted, later flag stops one pocket while another still pays, return the rest, push-around-the-door labelled sender unknown |
 | 7. Release | README, `docs/SUBMISSION.md`, `docs/VIDEO.md` **WRITTEN**; clean clone **TESTED LOCALLY**; publish / video / submit **BLOCKED** | README, submission text, video script, MIT licence and local commits are written; a clean clone followed only the README and deployed + ran + passed logic checks (see `docs/EVIDENCE.md`). Publishing a repo, putting a site online, uploading a video and submitting are **BLOCKED** by rule 14 until the owner says yes to each; the owner submits the form |
@@ -24,7 +24,8 @@ Updated: 2026-12-27 (night, Lagos time). Session lead: AI agent (OpenCode / Deep
 - **WORKS ON TESTNET** local server `app/server/server.mjs` + pages built with Vite: New deal, Buyer page, At the door, Pockets, Spend, Proof, Try to break it. Every failed contract check is shown as "Refused by the contract (simulation only — nothing was sent)" with no transaction link.
 - **TESTED LOCALLY** `npm run test:logic`: 14 checks. The browser's own SHA-256 and deal fingerprint match Node's `crypto` and the server copy in `scripts/lib/deal.mjs`, including the deals recorded in `deployments/testnet.json`.
 - **TESTED LOCALLY** `npm run build`: TypeScript type check and Vite production build pass.
-- **WORKS ON TESTNET** `npm run test:e2e`: 6 Playwright tests, 6 passed (4.0 m), one worker, real testnet transactions.
+- **WRITTEN, screenshots TESTED LOCALLY (Chromium, not a real phone)** copy, visual language and mobile pass: every page's text rewritten in a shorter, concrete KNOCK voice; palette and controls refined to the violet/indigo notarity.com reference (white canvas, soft lavender light, indigo ink, pill buttons, rounded-square arch mark); phone layout checked at 390px, 360px and 320px with no horizontal overflow. All tested strings and honesty sentences kept. Details in `docs/EVIDENCE.md`.
+- **WORKS ON TESTNET** `npm run test:e2e`: 6 Playwright tests, 6 passed (4.2 m), one worker, real testnet transactions. This run was on the final violet/indigo CSS and included the stale-warning fix (test 3 passed). Testnet RPC congestion fixes (75 s poll + same-hash resend, retry transient RPC errors, refresh expired test warning in `/api/test/flag`) are in `scripts/lib/chain.mjs` and `app/server/server.mjs`; no test was weakened or given retries.
 
 ## What is simulated or not yet proven
 
@@ -51,11 +52,12 @@ Updated: 2026-12-27 (night, Lagos time). Session lead: AI agent (OpenCode / Deep
 - The browser never gets a secret key. All Stellar SDK work runs in the local server; the browser only asks Freighter to sign when the user picks the Freighter path.
 - Deal text and its random secret travel only in the URL fragment after `#`; pages never send them to the server. The server only receives public addresses and hashes.
 - Pockets are listed newest first (the server reads the factory's pages from the end; the factory itself appends new pockets).
-- Playwright gets three test-harness endpoints (`/api/test/keeper-confirm`, `/api/test/flag`, `/api/test/unflag`) that only work on our own throwaway test accounts. They are not user features.
+- Playwright gets three test-harness endpoints (`/api/test/keeper-confirm`, `/api/test/flag`, `/api/test/unflag`) that only work on our own throwaway test accounts. They are not user features. `/api/test/flag` always refreshes an existing warning so it cannot expire in the middle of a test run.
+- Visual language: white canvas with soft violet light, indigo ink, bold sans headlines, pill buttons and an indigo-to-violet arch mark, inspired by the notarity.com screenshot the owner shared (first pass took editorial cues from the Gandour case study at dd.nyc). No assets, fonts or code copied; system fonts only.
 
 ## Next step
 
-1. Owner: test the local pages on your phone and iPad (`npm start`, open `http://127.0.0.1:8787`; from a phone on the same Wi-Fi run `HOST=0.0.0.0 npm start` and open `http://<computer-ip>:8787`).
+1. Owner: try the new violet/indigo look and copy, and test the local pages on your phone and iPad (`npm start`, open `http://127.0.0.1:8787`; from a phone on the same Wi-Fi run `HOST=0.0.0.0 npm start` and open `http://<computer-ip>:8787`). Tell me if anything still looks off.
 2. Owner: test the Freighter wallet path in a browser with Freighter set to Testnet, if you want that path claimed.
 3. Owner: say yes to publishing the repo / putting a site online / recording and uploading the video / submitting, one action at a time.
 4. Re-read the official hackathon rules page before submitting; this session could not verify that page's contents beyond what `BUILD_PROMPT.md` records.

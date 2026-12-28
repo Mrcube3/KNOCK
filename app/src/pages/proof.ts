@@ -120,13 +120,13 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
       callout(
         'amber',
         'No deal text in this link',
-        h('p', null, 'This link shares the chain proof only. The deal text and secret were not included, so this page cannot check them. Ask the owner for the full proof link (the part after # carries the deal text and secret).'),
+        h('p', null, 'This link shares the chain proof only. The deal text and its secret were left out, so this page cannot check them. Ask the owner for the full proof link — everything after # carries the deal and its secret.'),
       ),
       kv(chainDealRows),
       callout(
         'blue',
         'Why the link needs a secret',
-        h('p', null, 'The fingerprint is a SHA-256 hash that includes a long random secret. Without the link, a simple deal like “one bicycle for 25” cannot be guessed and checked against the fingerprint.'),
+        h('p', null, 'The fingerprint is a SHA-256 hash of the deal plus a long random secret. Without the link, even a simple deal like “one bicycle for 25” cannot be guessed and checked against it.'),
       ),
       savedMatches && saved
         ? callout(
@@ -159,8 +159,8 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
         allOk ? 'green' : 'red',
         allOk ? 'Deal text matches the fingerprint in the pocket contract' : 'Deal text does NOT match this pocket contract',
         h('p', null, allOk
-          ? 'This browser hashed the deal text from the link again, using SHA-256. The result equals the fingerprint fixed when the pocket was created, and the price, coin and last day also match the contract.'
-          : 'Do not trust this deal text as the deal for this pocket. Someone may have edited the link or mixed up two pockets.'),
+          ? 'This browser hashed the deal text from the link again with SHA-256. The result matches the fingerprint fixed when the pocket was created — and the price, coin and last day all match the contract.'
+          : 'Do not trust this text as the deal for this pocket. Someone edited the link, or two pockets got mixed up.'),
       ),
       h('div', { class: 'deal-what', 'data-testid': 'proof-deal-what' }, linkDeal.what),
       h(
@@ -179,7 +179,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
         h('dt', null, 'Last day in link vs contract'),
         h('dd', null, `${fmtDate(linkDeal.lastDay)} vs ${fmtDate(st.last_day)} `, yesNo(dayOk, 'MATCH', 'NO MATCH')),
       ),
-      h('p', { class: 'hint' }, 'The deal text is not on-chain. It travels in the link after # (which carries the secret), and this page checked it. Whoever holds the full link can read the deal text.'),
+      h('p', { class: 'hint' }, 'The deal text is not on-chain. It travels in the link after #, which also carries the secret; this page checked it. Anyone holding the full link can read the deal.'),
     );
   }
 
@@ -207,7 +207,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
   if (!st.note) {
     noteCheck = card(
       'Check 2 — the dated note',
-      callout('amber', 'No note yet', h('p', null, 'The owner has not accepted a payment into this pocket. No note exists, so there is nothing dated to prove acceptance yet.')),
+      callout('amber', 'No note yet', h('p', null, 'The owner has not accepted a payment into this pocket, so there is no dated note yet.')),
     );
   } else {
     const n = st.note;
@@ -225,8 +225,8 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
             ? 'The note matches this pocket and was written by the contract'
             : 'The note does not match this pocket',
         h('p', null, !known
-          ? 'The money was pushed straight to the pocket address (or was extra above the price). A contract is not told who sent coins straight in, so the note says sender unknown, has no deal fingerprint and no list check. It can never be changed.'
-          : 'The owner accepted. The note records the buyer, coin, amount, deal fingerprint, the Stellar time it knocked and was accepted, the list version, whether a warning was shown, and whether the owner accepted anyway.'),
+          ? 'This money was pushed straight to the pocket address (or was extra above the price). A contract is not told who sent coins straight in, so the note says sender unknown, with no deal fingerprint and no list check. It can never be changed.'
+          : 'The owner accepted. The note records the buyer, coin, amount, deal fingerprint, the Stellar times it knocked and was accepted, the list version, and whether a warning was shown or accepted anyway.'),
       ),
       noteCard(n),
       kv([
@@ -275,7 +275,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
   let txBody: HTMLElement[] = [];
   if (!txParam) {
     txBody = [
-      h('p', { class: 'hint' }, 'No transaction hash in this link. Paste one below to check that Horizon testnet has it and that it succeeded.'),
+      h('p', { class: 'hint' }, 'No transaction hash in this link. Paste one below to ask Horizon testnet whether it exists and succeeded.'),
     ];
   } else if (txErr) {
     txBody = [callout('red', 'Could not check that transaction', h('p', null, txErr))];
@@ -305,7 +305,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
         ['Operations', txCheck.operationCount !== undefined ? String(txCheck.operationCount) : '—'],
         ['Explorer', h('a', { href: txCheck.link, target: '_blank', rel: 'noopener noreferrer', class: 'tx-link' }, txCheck.link)],
       ]),
-      h('p', { class: 'hint' }, 'This check shows the transaction exists and succeeded on testnet. To tie it to this pocket, compare its time and details with the note and the owner’s links; checking a hash does not by itself prove which pocket it touched.'),
+      h('p', { class: 'hint' }, 'This proves the transaction exists and succeeded on testnet. To tie it to this pocket, compare its time and details with the note and the owner’s links — a hash alone does not prove which pocket it touched.'),
     ];
   }
 
@@ -324,7 +324,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     ? card(
         'What the test list says now',
         listSummaryCard(st, data.look, data.list, now),
-        h('p', { class: 'hint' }, 'This is the list as it stands now. It is not part of the note. A later flag or unflag never rewrites the note; the note keeps the warning fields written when the owner accepted.'),
+        h('p', { class: 'hint' }, 'The list as it stands now — not part of the note. A later flag or unflag never rewrites the note; it keeps the warning fields written when the owner accepted.'),
       )
     : null;
 
@@ -341,7 +341,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     h(
       'div',
       { class: 'page-head' },
-      h('div', null, h('h1', null, 'Proof'), h('p', { class: 'lead' }, 'The note, a transaction link, and a check that the deal text matches the fingerprint. Runs in your browser against Stellar testnet.')),
+      h('div', null, h('h1', null, 'Proof'), h('p', { class: 'lead' }, 'The dated note, a transaction link, and a fingerprint check for the deal — all checked in your browser against Stellar testnet.')),
       stateBadge(st.state, st.expired),
     ),
     callout(
@@ -356,10 +356,10 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     txCard,
     callout(
       'blue',
-      'What this proof shows and what stays private',
+      'What this proof shows — and what stays private',
       h('p', null, 'Shows: the note written by the pocket contract and its Stellar dates; that the deal text in this link hashes to the fingerprint fixed in the pocket; and whether a transaction exists and succeeded on testnet.'),
-      h('p', null, 'Public on-chain: the pocket address, owner, buyer (if paid), amounts and times. Off-chain: the deal text and secret — they exist only in links the owner chooses to share, after the #. This page does not send them to the server.'),
-      h('p', null, 'If you share a proof link, share only what you choose: the deal part after # reveals the deal text and secret; the tx part adds a transaction to check.'),
+      h('p', null, 'Public on-chain: pocket address, owner, buyer (if paid), amounts and times. Off-chain: the deal text and secret — they exist only in links the owner chooses to share, after #. This page never sends them to the server.'),
+      h('p', null, 'Share a proof link only as far as you choose: the deal part after # reveals the deal text and secret; the tx part adds a transaction to check.'),
     ),
     h('div', { class: 'card card-quiet' }, links),
     h('p', { class: 'hint' }, `Pocket ${short(pocket, 8)} · ${cfg.network} · explorer links open stellar.expert testnet.`),
