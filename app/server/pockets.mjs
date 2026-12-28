@@ -5,11 +5,16 @@ import { C, COIN, DEMO_COIN, FACTORY, HttpError, LIST, POCKET_HASH, needContract
 
 const readStatus = async (pocket) => C.decodeStatus(await read(pocket, 'status'));
 
+// A short retry covers a dropped connection. If Stellar still does not answer, the pocket is refused.
+const ledger = {
+  getContractInstance: (id) => C.retryTransient(() => server.getContractInstance(id), { attempts: 2 }),
+};
+
 /** The status of a real KNOCK pocket. Anything else is refused. */
 export async function realPocket(address) {
   const pocket = needContract(address, 'pocket');
   try {
-    return await requireRealPocket(server, pocket, { pocketWasmHash: POCKET_HASH, list: LIST, coins: [COIN, DEMO_COIN] }, readStatus);
+    return await requireRealPocket(ledger, pocket, { pocketWasmHash: POCKET_HASH, list: LIST, coins: [COIN, DEMO_COIN] }, readStatus);
   } catch (e) {
     if (e instanceof NotAPocket) throw new HttpError(422, e.message, { notAPocket: true });
     throw e;

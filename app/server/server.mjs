@@ -69,8 +69,10 @@ const GET = {
     return { look, list, now: nowSec() };
   },
   '/api/pocket': async (_v, q) => {
-    const status = await realPocket(q.get('address') || '');
-    const [list, look] = await Promise.all([readListMeta(), status.buyer ? readLook(status.buyer) : null]);
+    const [list, [status, look]] = await Promise.all([
+      readListMeta(),
+      realPocket(q.get('address') || '').then(async (st) => [st, st.buyer ? await readLook(st.buyer) : null]),
+    ]);
     return { status, list, look, now: nowSec() };
   },
   '/api/pockets': async (_v, q) => {

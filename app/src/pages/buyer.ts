@@ -166,10 +166,12 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
     if (loadErr || !data) {
       mount(
         root,
+        // What already happened must not disappear because a later read failed.
+        last ? resultView(last.result, cfg, last.okText) : null,
         card(
           'Buyer page',
           pocketProblem(loadErr || 'no data'),
-          h('div', { class: 'row gap wrap' }, h('a', { href: '#/new', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
+          h('div', { class: 'row gap wrap' }, h('button', { type: 'button', class: 'btn btn-primary', 'data-testid': 'try-again', onclick: () => void load() }, 'Try again'), h('a', { href: '#/new', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
         ),
       );
       return;

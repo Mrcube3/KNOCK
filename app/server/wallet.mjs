@@ -55,7 +55,7 @@ function readSigned(body) {
 }
 
 async function passOn(tx) {
-  const sent = await server.sendTransaction(tx);
+  const sent = await C.broadcast(server, tx);
   const link = C.txLink(sent.hash);
   if (sent.status === 'ERROR') {
     const code = sent.errorResult?.result?.type;

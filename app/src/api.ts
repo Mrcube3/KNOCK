@@ -226,8 +226,10 @@ export async function apiPost<T>(path: string, body: unknown): Promise<T> {
  */
 export async function getPocket(pocket: string): Promise<PocketRead> {
   const { rpcUrl } = await getConfig();
+  const read = apiGet<PocketRead>(`/api/pocket?address=${encodeURIComponent(pocket)}`);
+  read.catch(() => {}); // the page's own check speaks first if both fail
   await requirePocketCode(rpcUrl, pocket);
-  return apiGet<PocketRead>(`/api/pocket?address=${encodeURIComponent(pocket)}`);
+  return read;
 }
 
 export interface TestLooks {

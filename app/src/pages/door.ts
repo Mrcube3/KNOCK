@@ -88,6 +88,15 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
     paint();
   }
 
+  function newLinkCard(): HTMLElement | null {
+    if (!newDeal) return null;
+    return card(
+      'Your new link is ready',
+      linkBox('New buyer link', fullUrl(payLink(newDeal.pocket, newDeal.fragment)), 'Same deal, new address. Send it only to your buyer. The old link no longer takes payments.'),
+      h('a', { href: doorLink(newDeal.pocket, newDeal.fragment), class: 'btn btn-primary', 'data-testid': 'new-door' }, 'Open the new door'),
+    );
+  }
+
   function notMyBuyer(deal: Deal): HTMLElement {
     return h(
       'div',
@@ -172,10 +181,13 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
     if (loadErr || !data) {
       mount(
         root,
+        // What already happened must not disappear because a later read failed.
+        last ? resultView(last.result, cfg, last.okText) : null,
+        newLinkCard(),
         card(
           'At the door',
           pocketProblem(loadErr || 'no data'),
-          h('div', { class: 'row gap wrap' }, h('a', { href: '#/pockets', class: 'btn' }, 'Pockets'), h('a', { href: '#/new', class: 'btn' }, 'New deal')),
+          h('div', { class: 'row gap wrap' }, h('button', { type: 'button', class: 'btn btn-primary', 'data-testid': 'try-again', onclick: () => void load() }, 'Try again'), h('a', { href: '#/pockets', class: 'btn' }, 'Pockets'), h('a', { href: '#/new', class: 'btn' }, 'New deal')),
         ),
       );
       return;
@@ -650,13 +662,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         stateBadge(st.state, st.expired),
       ),
       topResult,
-      newDeal
-        ? card(
-            'Your new link is ready',
-            linkBox('New buyer link', fullUrl(payLink(newDeal.pocket, newDeal.fragment)), 'Same deal, new address. Send it only to your buyer. The old link no longer takes payments.'),
-            h('a', { href: doorLink(newDeal.pocket, newDeal.fragment), class: 'btn btn-primary', 'data-testid': 'new-door' }, 'Open the new door'),
-          )
-        : null,
+      newLinkCard(),
       actionBlocks[0] || null,
       dealCard,
       lookCard,

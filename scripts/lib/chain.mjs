@@ -5,6 +5,7 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  Account,
   Address,
   Asset,
   Contract,
@@ -361,7 +362,8 @@ export async function readContract(server, sourcePublic, contractId, fn, args = 
 
 export async function readContractRaw(server, sourcePublic, contractId, fn, args = []) {
   return retryTransient(async () => {
-    const account = await getAccount(server, sourcePublic);
+    // A read is only simulated, so its sequence number does not matter and is not looked up.
+    const account = new Account(sourcePublic, '0');
     const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: NETWORK_PASSPHRASE })
       .addOperation(new Contract(contractId).call(fn, ...args))
       .setTimeout(60)
@@ -407,6 +409,20 @@ export async function pollTx(server, hash, signedTx = null, timeoutMs = 100_000)
       }
     }
     await sleep(900);
+  }
+}
+
+/**
+ * Send a signed transaction. If the connection drops while sending, nobody
+ * knows whether it arrived, so it counts as sent: pollTx follows and repeats
+ * this same transaction, and only an expired one is ever replaced.
+ */
+export async function broadcast(server, tx) {
+  try {
+    return await server.sendTransaction(tx);
+  } catch (e) {
+    if (!isTransientRpcError(e)) throw e;
+    return { status: 'PENDING', hash: hexOf(tx.hash()) };
   }
 }
 
@@ -465,12 +481,7 @@ async function invokeAsOnce(server, sourceKp, contractId, fn, args = [], opts = 
   const finalTx = builder.build();
   finalTx.sign(sourceKp);
 
-  let sent;
-  try {
-    sent = await server.sendTransaction(finalTx);
-  } catch (e) {
-    return { ok: false, sent: false, error: { message: `RPC send failed: ${e.message}` } };
-  }
+  const sent = await broadcast(server, finalTx);
   if (sent.status === 'ERROR') {
     const code = sent.errorResult && sent.errorResult.result ? sent.errorResult.result.type : '';
     const detail = sent.errorResult ? sent.errorResult.toXDR('hex').slice(0, 80) : 'rejected by RPC';
@@ -512,7 +523,7 @@ export async function sendClassic(server, sourceKp, operations, signers = []) {
       const tx = builder.setTimeout(60).build();
       const keys = new Map([sourceKp, ...signers].map((k) => [k.publicKey(), k]));
       tx.sign(...keys.values());
-      const sent = await server.sendTransaction(tx);
+      const sent = await broadcast(server, tx);
       if (sent.status === 'TRY_AGAIN_LATER') throw retryableError('RPC asked to try again later');
       if (sent.status === 'ERROR') {
         const code = sent.errorResult?.result?.type || 'rejected';
@@ -584,7 +595,7 @@ export async function sendRefused(server, sourceKp, contractId, fn, args, resour
         .setTimeout(60)
         .build();
       tx.sign(sourceKp);
-      const sent = await server.sendTransaction(tx);
+      const sent = await broadcast(server, tx);
       if (sent.status === 'TRY_AGAIN_LATER') throw retryableError('RPC asked to try again later');
       if (sent.status === 'ERROR') {
         const code = sent.errorResult?.result?.type || 'rejected';
@@ -659,7 +670,7 @@ async function uploadWasmOnce(server, kp, wasmBytes) {
     .build();
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(kp);
-  const sent = await server.sendTransaction(prepared);
+  const sent = await broadcast(server, prepared);
   if (sent.status === 'ERROR') throw new Error(`upload wasm rejected: ${sent.status}`);
   const final = await pollTx(server, sent.hash, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`upload wasm failed on chain: ${final.status}`);
@@ -703,7 +714,7 @@ async function deployFromAccountOnce(server, kp, wasmHash, constructorArgs, salt
     .build();
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(kp);
-  const sent = await server.sendTransaction(prepared);
+  const sent = await broadcast(server, prepared);
   if (sent.status === 'ERROR') {
     const r = sent.errorResult;
     throw new Error(`deploy rejected: ${r ? r.toXDR('hex').slice(0, 120) : sent.status}`);
@@ -750,7 +761,7 @@ async function deploySacOnce(server, issuerKp, asset) {
     .build();
   const prepared = await server.prepareTransaction(tx);
   prepared.sign(issuerKp);
-  const sent = await server.sendTransaction(prepared);
+  const sent = await broadcast(server, prepared);
   if (sent.status === 'ERROR') throw new Error('create SAC rejected');
   const final = await pollTx(server, sent.hash, prepared);
   if (final.status !== 'SUCCESS') throw new Error(`create SAC failed on chain: ${final.status}`);

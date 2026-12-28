@@ -128,10 +128,10 @@ Test XLM came from Friendbot and has no real value. Storage rent is part of the 
 
 ## Real-pocket check
 
-`npm run test:logic`: 16 checks passed, then 11 of 11 pocket-check tests. Also run with Node 22.24.0.
+`npm run test:logic`: 17 checks passed, then 11 of 11 pocket-check tests. Also run with Node 22.24.0.
 
 - The server and browser checks accept KNOCK's code, and refuse other code, a coin, shared code (Protocol 28), an empty address, another list and another coin. If Stellar does not answer, they refuse.
-- The 16 checks cover hashing, deal links, tampered links, and that a transaction is only retried after it has expired.
+- The 17 checks cover hashing, deal links, tampered links, and that a payment is never sent twice: a lost connection is followed up, and only an expired transaction is replaced.
 
 On testnet, a labelled fake pocket was deployed: `CAZHWNV6QP35OZWEUBMAAKSCZGGZA7TQGKTKRNX4TQ3PYAON5TPEC52I` ([transaction](https://stellar.expert/explorer/testnet/tx/5d407f2fd3737b0cfad0804f7863298229c6ae7a888897ae13ab97782ee7b7d4)). Its `status` answer was identical to the real pocket it copies, `CAOZV6FIWJQ6REW6AHKRWYN7YDG34XR4ZMBHU4DN77IG3H2GK7XBQA5F`. The page and the server refuse the fake and accept the real one.
 
@@ -152,7 +152,26 @@ The demo coin's issuer has the "revocable" setting, and we play that company.
 `npm run test:e2e` on 2026-12-28: Chromium, three at a time, no retries, Stellar testnet. Each test is a new visitor.
 
 ```
-@@E2E@@
+Running 18 tests using 3 workers
+✓ buyer-owner.spec.ts › owner refuses a waiting payment: the money goes back to buyer 2 and no note is written (46.3s)
+✓ buyer-owner.spec.ts › flagged buyer: plain Accept is refused; Accept anyway needs a second step and writes a warned note (53.3s)
+✓ buyer-owner.spec.ts › new deal form refuses a zero price without sending anything (1.3s)
+✓ fake-link.spec.ts › a fake pocket on testnet is refused by the page and by the server (7.0s)
+✓ fake-link.spec.ts › the page refuses a fake even if the server says it is real (2.8s)
+✓ fake-link.spec.ts › if Stellar cannot be asked, paying is off (840ms)
+✓ buyer-owner.spec.ts › a tampered deal link is refused on the buyer page and fails the proof check (23.0s)
+✓ fake-link.spec.ts › the real pocket it was copied from passes, and the buyer sees who they pay (5.1s)
+✓ buyer-owner.spec.ts › new deal → buyer 1 pays → owner accepts → pockets → spend 10 → return the rest → proof (1.3m)
+✓ list-and-proof.spec.ts › the proof page only accepts a transaction that touched this pocket (21.2s)
+✓ list-and-proof.spec.ts › an old list can be confirmed from the door and spend pages, then the owner can go on (1.1m)
+✓ shops.spec.ts › one press on a phone-sized screen gives two real results, twice in a row (35.0s)
+✓ shops.spec.ts › without a live answer, an earlier run is shown and labelled (1.5s)
+✓ visitors.spec.ts › the server refuses other websites, oversized requests and unknown actions (42ms)
+✓ visitors.spec.ts › two visitors have their own accounts and cannot act for each other (32.8s)
+✓ judge.spec.ts › the six steps run on testnet and show honest refusals and notes (1.8m)
+✓ visitors.spec.ts › if a read fails after the money moved, the result stays on screen (43.4s)
+✓ visitors.spec.ts › "Not my buyer?" sends the money back and makes the same deal again (43.0s)
+18 passed (3.6m)
 ```
 
 The judge test asks Stellar itself whether each refused attack is a failed transaction. In the old-list test, the displayed list time is moved back two hours; the confirmation and the payments are testnet transactions. The earlier-run test makes the live answer fail on purpose.

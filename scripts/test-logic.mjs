@@ -18,7 +18,7 @@ import {
   encodeDealFragment as serverEncode,
   decodeDealFragment as serverDecode,
 } from './lib/deal.mjs';
-import { pollTx } from './lib/chain.mjs';
+import { broadcast, pollTx } from './lib/chain.mjs';
 
 let checks = 0;
 function check(name, fn) {
@@ -180,6 +180,12 @@ const included = await pollTx(
 );
 check('a transaction inside its time limit is waited for, not retried', () => {
   assert.equal(included.status, 'SUCCESS');
+});
+
+const signed = { hash: () => Buffer.alloc(32, 7) };
+const dropped = await broadcast({ sendTransaction: async () => Promise.reject(new Error('socket hang up')) }, signed);
+check('a connection lost while sending is followed up, never paid again', () => {
+  assert.deepEqual(dropped, { status: 'PENDING', hash: '07'.repeat(32) });
 });
 
 console.log(`\n${checks} checks passed.`);

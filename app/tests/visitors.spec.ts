@@ -36,6 +36,20 @@ test('the server refuses other websites, oversized requests and unknown actions'
   expect((await post('/api/test/flag', { data: { account: 'buyer1' } })).status()).toBe(404);
 });
 
+test('if a read fails after the money moved, the result stays on screen', async ({ page }) => {
+  const links = await createDealViaPage(page, `Dropped connection (${Date.now()})`, '25');
+  await payAsTestBuyer(page, links.buyerUrl, 'buyer1');
+  await page.goto(links.doorUrl);
+  await expect(page.getByTestId('door-refuse')).toBeVisible({ timeout: 30_000 });
+  await page.route('**/api/pocket?**', (route) => route.abort());
+  await page.getByTestId('door-refuse').click();
+  await expect(page.getByText('Could not read this pocket')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText('The waiting money went back to the buyer.')).toBeVisible();
+  await page.unrouteAll();
+  await page.getByTestId('try-again').click();
+  await expect(page.getByText('This pocket is closed')).toBeVisible({ timeout: 30_000 });
+});
+
 test('"Not my buyer?" sends the money back and makes the same deal again', async ({ page }) => {
   const what = `Not my buyer (${Date.now()})`;
   const links = await createDealViaPage(page, what, '25');
