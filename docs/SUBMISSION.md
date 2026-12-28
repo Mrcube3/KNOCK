@@ -22,6 +22,18 @@ Stellar Hacks: Full Orbit (DoraHacks), closes Tuesday 29 December 2026, 20:00 UT
 
 In crypto, anyone can usually send you money. If it was stolen, your wallet can be frozen even if you did nothing wrong, and later you cannot easily show what you sold or what you knew.
 
+Nigerians who sell crypto to strangers know the same problem at the bank: a buyer pays with stolen money, and [the seller's account is frozen](https://techcabal.com/2025/03/03/how-p2p-traders-navigate-daily-scams-fraud-and-frozen-accounts/). KNOCK does not control bank accounts, but its dated note could help a seller explain a sale.
+
+## Example
+
+Tunde sells $500 of crypto to a stranger who pays in digital dollars. This is a made-up example.
+
+1. He sends a KNOCK link with the price and what he is selling.
+2. The buyer pays. The $500 waits at the door.
+3. Tunde sees that the buyer is not on the list, and accepts. The $500 is now his, in its own pocket.
+4. A week later, the buyer is called a thief. Only that pocket stops. Tunde's other money still works.
+5. He opens the note for that one payment. It shows that the buyer was not on the list when he accepted, and his proof link shows what he sold.
+
 ## Solution
 
 Every deal gets its own small Soroban contract ("pocket") at its own contract address. The buyer pays the exact price; the money waits at the door and is **not the owner's until the owner accepts it**. On acceptance the contract checks a test stolen-money list and writes a note dated by Stellar (buyer, coin, amount, deal fingerprint, knock time, accept time, list version, whether a warning was shown, whether the owner accepted anyway). A later flag stops spending from that one pocket while other pockets still pay; the owner can still return what is left to the buyer. A refused payment goes back only to the buyer and writes no note. Money pushed straight to a pocket address is never counted as the buyer's payment and can only be accepted with a note that says "sender unknown" forever.
@@ -62,6 +74,14 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 - KNOCK cannot know money is stolen before someone reports it, cannot stop a freeze, no court or exchange has agreed to accept the proof, two dishonest people can still write a false deal. Green means "not on this list at this time", never safe or clean.
 - If a coin's issuer takes money back and a stranger then pushes money into the same pocket, the contract cannot tell the two apart.
 - Not audited, not production-ready.
+
+## Similar projects
+
+- **Stellar claimable balances** already make money wait. KNOCK adds a list check, a dated note and one address per payment.
+- **Nullius** proves that someone is not on a sanctions list.
+- **CaseFreeze** is a public record of freezes after they happen.
+- **Icewrit** helps validators prepare and check a freeze.
+- **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each decision gets a dated note and its own address.
 
 ## Team
 

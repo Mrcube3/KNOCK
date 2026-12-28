@@ -8,6 +8,8 @@
 
 In crypto, anyone can usually send you money. If it was stolen, your wallet can be frozen even if you did nothing wrong, and later you cannot easily show what you sold or what you knew. In one US case, notices went to [27,304 wallet addresses](https://finance.yahoo.com/markets/crypto/articles/us-court-order-freeze-crypto-005523816.html). Stellar validators voted on account freezes twice in 2026 ([SLP-0006](https://github.com/stellar/stellar-protocol/blob/master/limits/slp-0006.md), [SLP-0008](https://github.com/stellar/stellar-protocol/blob/master/limits/slp-0008.md)).
 
+Nigerians who sell crypto to strangers know the same problem at the bank: a buyer pays with stolen money, and [the seller's account is frozen](https://techcabal.com/2025/03/03/how-p2p-traders-navigate-daily-scams-fraud-and-frozen-accounts/). KNOCK does not control bank accounts, but its dated note could help a seller explain a sale.
+
 ## The solution
 
 Every deal gets its own small Stellar contract, a **pocket**, at its own address.
@@ -20,6 +22,16 @@ Every deal gets its own small Stellar contract, a **pocket**, at its own address
 It is for people who sell to strangers, freelancers and shops paid in digital dollars, and companies that need clean records.
 
 KNOCK is for refusing bad money, never for hiding it: no mixing, no hidden senders.
+
+### Example
+
+Tunde sells $500 of crypto to a stranger who pays in digital dollars. This is a made-up example.
+
+1. He sends a KNOCK link with the price and what he is selling.
+2. The buyer pays. The $500 waits at the door.
+3. Tunde sees that the buyer is not on the list, and accepts. The $500 is now his, in its own pocket.
+4. A week later, the buyer is called a thief. Only that pocket stops. Tunde's other money still works.
+5. He opens the note for that one payment. It shows that the buyer was not on the list when he accepted, and his proof link shows what he sold.
 
 ## Try it
 
@@ -210,6 +222,7 @@ The browser tests need `npm run deploy` first, and nothing else using port 8787.
 - **Nullius** ([Promazin/Nullius](https://github.com/Promazin/Nullius)) is an attested-identity zero-knowledge sanctions-clearance project for Stellar Soroban: it proves a person is not on OFAC/EU/UN sanctions lists using a client-side proof, with no PII on-chain, and gates tokens, pools and wallets. It filters *who is allowed to transact*; KNOCK instead lets a payment wait at a door and records the owner's acceptance of a specific deal, with a test list.
 - **CaseFreeze record** ([casefreeze/record](https://github.com/casefreeze/record)) is a public page showing every freeze case for a token: what happened, when, and who decided, with made-up example cases on Stellar testnet. It is a read-only record *after* freezes happen; KNOCK is at payment time, before money mixes into what the owner spends.
 - **Icewrit** ([kasbsquall/icewrit](https://github.com/kasbsquall/icewrit)) is a freeze desk for Stellar CAP-77: it rebuilds the exact frozen-ledger-key entry validators voted on from theft transactions and shows the trace for each account. It helps validators decide and verify a freeze; KNOCK is the receiving side where unaccepted money sits alone until the owner says yes.
+- **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each decision gets a dated note and its own address.
 
 ## Licence
 
