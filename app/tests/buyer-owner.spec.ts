@@ -23,7 +23,7 @@ test.describe('Buyer and owner finish a deal using only the pages (Stellar testn
 
     await payAsTestBuyer(page, links.buyerUrl, 'buyer1');
     await expect(page.locator('.callout-title').filter({ hasText: 'Money is waiting at the door' })).toBeVisible();
-    await expect(page.locator('.callout-green').filter({ hasText: 'Done on testnet' }).first()).toContainText(
+    await expect(page.locator('.callout-green').filter({ hasText: 'Done' }).first()).toContainText(
       'The money now waits at the door.',
     );
 
@@ -93,14 +93,14 @@ test.describe('Buyer and owner finish a deal using only the pages (Stellar testn
     await expect(page.locator('.note-card')).toContainText(cfg.testAccounts.buyer1.publicKey);
     await expect(page.getByText('This does not stop a freeze and is not legal advice.').first()).toBeVisible();
     await expect(
-      page.locator('.callout-title').filter({ hasText: 'Horizon testnet found this transaction and it succeeded' }),
+      page.locator('.callout-title').filter({ hasText: 'Transaction found and it succeeded' }),
     ).toBeVisible({ timeout: 45_000 });
 
     await page.getByTestId('tx-check-input').fill(acceptTx);
     await page.getByTestId('tx-check-button').click();
     await expect(page.locator('.kv code').filter({ hasText: acceptTx }).first()).toBeVisible({ timeout: 45_000 });
     await expect(
-      page.locator('.callout-title').filter({ hasText: 'Horizon testnet found this transaction and it succeeded' }),
+      page.locator('.callout-title').filter({ hasText: 'Transaction found and it succeeded' }),
     ).toBeVisible();
   });
 
@@ -113,7 +113,7 @@ test.describe('Buyer and owner finish a deal using only the pages (Stellar testn
     await expect(page.getByTestId('door-refuse')).toBeVisible({ timeout: 30_000 });
     await page.getByTestId('door-refuse').click();
     await expect(doneTitle(page)).toBeVisible({ timeout: 90_000 });
-    await expect(page.locator('.callout-green').filter({ hasText: 'Done on testnet' })).toContainText(
+    await expect(page.locator('.callout-green').filter({ hasText: 'Done' })).toContainText(
       'The waiting money went back to the buyer. No note was written.',
     );
     await expect(page.locator('.badge-gray').filter({ hasText: /^returned$/ }).first()).toBeVisible();
@@ -149,7 +149,7 @@ test.describe('Buyer and owner finish a deal using only the pages (Stellar testn
     await expect(page.locator('.callout-amber').filter({ hasText: 'Flagged (pocket contract error 4)' })).toBeVisible();
     await expect(page.locator('.badge-amber').filter({ hasText: 'waiting at the door' }).first()).toBeVisible();
     await expect(page.locator('.note-card')).toHaveCount(0);
-    await expect(page.locator('.callout-green').filter({ hasText: 'Done on testnet' })).toHaveCount(0);
+    await expect(page.locator('.callout-green').filter({ hasText: 'Done' })).toHaveCount(0);
 
     // Open the second step, then cancel once to see it does nothing.
     await page.getByTestId('door-accept-anyway-open').click();

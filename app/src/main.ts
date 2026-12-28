@@ -111,8 +111,8 @@ async function boot(): Promise<void> {
   const netbar = h(
     'div',
     { class: 'netbar' },
-    badge('amber', 'Stellar TESTNET'),
-    h('span', null, 'test dollars only · no real money · throwaway keys'),
+    badge('blue', 'Stellar testnet'),
+    h('span', null, 'test dollars only · no real money'),
   );
 
   const footer = h(
@@ -146,14 +146,14 @@ async function boot(): Promise<void> {
     const route = parseHash();
     const page = resolvePage(route);
     paintNav(page.section);
-    document.title = `${page.title} — KNOCK (Stellar testnet)`;
+    document.title = `${page.title} — KNOCK`;
 
     const container = h('div', { class: 'page' });
     outlet.replaceChildren(container);
     window.scrollTo(0, 0);
 
     if (!cfg) {
-      mount(container, h('p', { class: 'loading' }, 'Reading Stellar testnet…'));
+      mount(container, h('p', { class: 'loading' }, 'Loading…'));
       try {
         cfg = await getConfig();
       } catch (e: any) {

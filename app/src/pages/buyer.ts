@@ -108,7 +108,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
   async function walletDo(action: string, params: Record<string, unknown>, okText: string): Promise<void> {
     const addr = connectedWallet();
     if (!addr) {
-      last = { scope: 'wallet', result: { ok: false, error: { message: 'Connect your Freighter wallet first (testnet only).' } }, okText };
+      last = { scope: 'wallet', result: { ok: false, error: { message: 'Connect your Freighter wallet first (set Freighter to Testnet).' } }, okText };
       paint();
       return;
     }
@@ -149,7 +149,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
         root,
         card(
           'Buyer page',
-          callout('red', 'Could not read this pocket from testnet', h('p', null, loadErr || 'no data')),
+          callout('red', 'Could not read this pocket', h('p', null, loadErr || 'no data')),
           h('div', { class: 'row gap wrap' }, h('a', { href: '#/', class: 'btn' }, 'New deal'), h('a', { href: '#/judge', class: 'btn' }, 'Try to break it')),
         ),
       );
@@ -235,7 +235,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
       ['State', stateBadge(st.state, st.expired)],
       ['Price fixed in the contract', fmtAmount(st.price)],
       ['Recorded for the buyer (left)', fmtAmount(st.left)],
-      ['Real balance in the pocket', fmtAmount(st.real)],
+      ['Actual balance in the pocket', fmtAmount(st.real)],
       ['Spent by the owner', fmtAmount(st.spent)],
       ['Returned to the buyer', fmtAmount(st.returned)],
     ];
@@ -272,14 +272,14 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
       ? card(
           'Is this buyer on the test list right now?',
           listSummaryCard(st, data.look, data.list, now),
-          h('p', { class: 'hint' }, 'A made-up test list run by three keepers on testnet. Two must agree to flag an address; a warning ends by itself unless two renew it.'),
+          h('p', { class: 'hint' }, 'A made-up test list run by three keepers. Two must agree to flag an address; a warning ends by itself unless two renew it.'),
         )
       : null;
 
     // -------------------------------------------------------- wallet actions
     const walletCard = card(
-      'Pay with Freighter (Stellar testnet)',
-      h('p', null, 'Connect a Stellar testnet wallet. Freighter keeps your key — this page never sees it. Set Freighter to Testnet and hold a little test XLM and test dollars.'),
+      'Pay with Freighter',
+      h('p', null, 'Connect your Freighter wallet. Freighter keeps your key — this page never sees it. Set Freighter to Testnet and hold a little test XLM and test dollars.'),
       buyerWalletPanel(cfg, () => paint()),
       h('p', { class: 'hint' }, 'This build connects Freighter; exchange support is not claimed. Sending test dollars to a contract needs a wallet that can sign Stellar contract calls.'),
       st.state === 'Empty'
@@ -295,7 +295,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
               ),
             ),
             !walletAddr
-              ? h('p', { class: 'hint' }, 'Connect Freighter to pay — or use a labelled throwaway test account below.')
+              ? h('p', { class: 'hint' }, 'Connect Freighter to pay — or use a test account below.')
               : !dealUsable
                 ? h('p', { class: 'hint' }, 'Paying stays off until the full deal text is in the link and matches this pocket.')
                 : st.expired
@@ -333,8 +333,8 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
 
     // --------------------------------------------------------- test actions
     const testCard = card(
-      'Or pay as a throwaway test buyer (server signs, testnet only)',
-      testAccountNote(cfg, 'Throwaway Stellar testnet accounts, signed by the local server so you can try the buyer side in one press. Not real people, not real wallets, not a real list.'),
+      'Or pay as a test buyer (server signs)',
+      testAccountNote(cfg, 'Test accounts signed by the local server so you can try the buyer side in one press. Not real people, not real wallets, not a real list.'),
       st.state === 'Empty'
         ? [
             st.expired ? callout('amber', 'The last day has passed', h('p', null, 'This pocket is closed for new payments.')) : null,
@@ -365,7 +365,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
                 ),
               ),
             ),
-            h('p', { class: 'hint' }, 'The local server tops up its own throwaway test buyers with test dollars if they run low.'),
+            h('p', { class: 'hint' }, 'The local server tops up its own test buyers with test dollars if they run low.'),
           ]
         : null,
       st.state === 'Waiting' && st.buyer
@@ -391,7 +391,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
                       () => testDo('back', matched, 'The waiting money went back to the buyer. Nothing was accepted and no note was written.'),
                     ),
                   )
-                : h('p', { class: 'hint' }, 'This buyer is not one of the throwaway test accounts. Take the money back with the buyer’s wallet.'),
+                : h('p', { class: 'hint' }, 'This buyer is not one of the test accounts. Take the money back with the buyer’s wallet.'),
             ];
           })()
         : null,
@@ -436,6 +436,6 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
     );
   }
 
-  mount(root, card('Buyer page', h('p', { class: 'loading' }, 'Reading the pocket from Stellar testnet…')));
+  mount(root, card('Buyer page', h('p', { class: 'loading' }, 'Reading the pocket…')));
   await load();
 }

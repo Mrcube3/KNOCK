@@ -89,9 +89,9 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
       } else {
         const w = connectedWallet();
         if (!w) {
-          last = { result: { ok: false, error: { message: 'Connect your Freighter wallet first (testnet only), or choose the throwaway test owner account.' } }, okText };
+          last = { result: { ok: false, error: { message: 'Connect your Freighter wallet first (set it to Testnet), or choose the test owner account.' } }, okText };
         } else if (w !== data.status.owner) {
-          last = { result: { ok: false, error: { message: 'The connected Freighter wallet is not the owner of this pocket. Connect the owner wallet or choose the throwaway test owner account.' } }, okText };
+          last = { result: { ok: false, error: { message: 'The connected Freighter wallet is not the owner of this pocket. Connect the owner wallet or choose the test owner account.' } }, okText };
         } else {
           const r = await walletAction(action, { pocket, ...params }, w, cfg.networkPassphrase);
           last = { result: r, okText };
@@ -132,7 +132,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         root,
         card(
           'At the door',
-          callout('red', 'Could not read this pocket from testnet', h('p', null, loadErr || 'no data')),
+          callout('red', 'Could not read this pocket', h('p', null, loadErr || 'no data')),
           h('div', { class: 'row gap wrap' }, h('a', { href: '#/pockets', class: 'btn' }, 'Pockets'), h('a', { href: '#/', class: 'btn' }, 'New deal')),
         ),
       );
@@ -233,7 +233,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
       ['State', stateBadge(st.state, st.expired)],
       ['Price fixed in the contract', fmtAmount(st.price)],
       ['Recorded for the buyer (left)', fmtAmount(st.left)],
-      ['Real balance in the pocket', fmtAmount(st.real)],
+      ['Actual balance in the pocket', fmtAmount(st.real)],
       ['Spent by the owner', fmtAmount(st.spent)],
       ['Returned to the buyer', fmtAmount(st.returned)],
     ];
@@ -249,7 +249,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         ? callout(
             'red',
             'Taken back by the coin’s issuer',
-            h('p', null, `${fmtAmount(st.taken_back)} was taken back by the coin’s issuer, so the pocket really holds less than its record says. The note stays unchanged. Spending uses the real balance.`),
+            h('p', null, `${fmtAmount(st.taken_back)} was taken back by the coin’s issuer, so the pocket holds less than its record says. The note stays unchanged. Spending uses the actual balance.`),
           )
         : null;
 
@@ -261,7 +261,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
           data.look
             ? listSummaryCard(st, data.look, data.list, now)
             : callout('amber', 'List data is not usable', h('p', null, 'The list answer could not be read, so a plain accept is refused.')),
-          h('p', { class: 'hint' }, 'A made-up test list run by three keepers on testnet. Two must agree to flag or unflag; a warning ends by itself unless two renew it. Keepers cannot move money, open pockets or change notes.'),
+          h('p', { class: 'hint' }, 'A made-up test list run by three keepers. Two must agree to flag or unflag; a warning ends by itself unless two renew it. Keepers cannot move money, open pockets or change notes.'),
         )
       : null;
 
@@ -286,7 +286,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
               paint();
             },
           }),
-          h('span', null, h('strong', null, 'Throwaway test owner account'), ' — server signs; testnet only'),
+          h('span', null, h('strong', null, 'Test owner account'), ' — server signs'),
           h('code', { class: 'wrap small' }, st.owner),
         ),
         h(
@@ -310,12 +310,12 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
         ? [
             walletBar(),
             walletAddr && !walletIsOwner
-              ? callout('red', 'This wallet is not the owner', h('p', null, `The connected wallet is ${walletAddr}. The owner of this pocket is ${st.owner}. Owner actions below will not go through until the owner wallet is connected, or choose the throwaway test owner account.`))
+              ? callout('red', 'This wallet is not the owner', h('p', null, `The connected wallet is ${walletAddr}. The owner of this pocket is ${st.owner}. Owner actions below will not go through until the owner wallet is connected, or choose the test owner account.`))
               : !walletAddr
-                ? h('p', { class: 'hint' }, 'Connect the owner’s Freighter wallet (testnet) to unlock owner actions.')
+                ? h('p', { class: 'hint' }, 'Connect the owner’s Freighter wallet to unlock owner actions.')
                 : h('p', { class: 'hint' }, 'This is the owner wallet. Freighter asks you to approve each owner action.'),
           ]
-        : testAccountNote(cfg, 'The owner here is a throwaway testnet account, signed by the local server for judges and demos. Never send real money to it.'),
+        : testAccountNote(cfg, 'The test owner account is signed by the local server for demos. Never send real money to it.'),
     );
 
     // ------------------------------------------------------- action panels
@@ -344,7 +344,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
           h(
             'div',
             { class: 'row gap wrap' },
-            btn('Accept the payment', 'btn btn-primary btn-big', 'Accepting on testnet…', 'door-accept', () =>
+            btn('Accept the payment', 'btn btn-primary btn-big', 'Accepting…', 'door-accept', () =>
               act('open', { evenIfFlagged: false }, 'Payment accepted. The dated note is written and can never change.'),
             ),
             btn('Refuse and return it to the buyer', 'btn', 'Returning it to the buyer…', 'door-refuse', () =>
@@ -379,7 +379,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
                         h(
                           'div',
                           { class: 'row gap wrap' },
-                          btn('Yes, accept anyway and write the warned note', 'btn btn-danger', 'Accepting anyway on testnet…', 'door-accept-anyway-confirm', () =>
+                          btn('Yes, accept anyway and write the warned note', 'btn btn-danger', 'Accepting anyway…', 'door-accept-anyway-confirm', () =>
                             act('open', { evenIfFlagged: true }, 'Accepted anyway. The note records that a warning was shown and that you accepted anyway.'),
                           ),
                           h(
@@ -626,6 +626,6 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
   const off = onWalletChange(() => paint());
   window.addEventListener('hashchange', off, { once: true });
 
-  mount(root, card('At the door', h('p', { class: 'loading' }, 'Reading the pocket from Stellar testnet…')));
+  mount(root, card('At the door', h('p', { class: 'loading' }, 'Reading the pocket…')));
   await load();
 }

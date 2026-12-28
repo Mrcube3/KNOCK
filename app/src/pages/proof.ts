@@ -1,6 +1,6 @@
 // Proof page (#/proof/<pocket>?deal=<fragment>&tx=<hash>): checks the deal
 // text against the fingerprint fixed in the pocket contract, shows the dated
-// note from the chain, and checks a transaction with Horizon testnet.
+// note from the chain, and checks a transaction with Stellar Horizon.
 // The check runs in the browser; nothing here is a promise about a freeze.
 import type { Config, PocketRead, TxCheck } from '../api';
 import { getPocket, getTx } from '../api';
@@ -88,7 +88,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     mount(
       root,
       h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Proof'))),
-      card(null, callout('red', 'Could not read this pocket from testnet', h('p', null, loadErr || 'no data'))),
+      card(null, callout('red', 'Could not read this pocket', h('p', null, loadErr || 'no data'))),
     );
     return;
   }
@@ -192,7 +192,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     ['Last day', fmtDate(st.last_day)],
     ['Buyer', st.buyer ? h('code', { class: 'wrap' }, st.buyer) : h('span', { class: 'muted' }, 'nobody yet')],
     ['Recorded for the buyer (left)', fmtAmount(st.left)],
-    ['Real balance in the pocket', fmtAmount(st.real)],
+    ['Actual balance in the pocket', fmtAmount(st.real)],
     ['Spent by the owner', fmtAmount(st.spent)],
     ['Returned to the buyer', fmtAmount(st.returned)],
     ['Test list contract', addrAnchor(cfg, st.list)],
@@ -275,7 +275,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
   let txBody: HTMLElement[] = [];
   if (!txParam) {
     txBody = [
-      h('p', { class: 'hint' }, 'No transaction hash in this link. Paste one below to ask Horizon testnet whether it exists and succeeded.'),
+      h('p', { class: 'hint' }, 'No transaction hash in this link. Paste one below to ask Stellar Horizon whether it exists and succeeded.'),
     ];
   } else if (txErr) {
     txBody = [callout('red', 'Could not check that transaction', h('p', null, txErr))];
@@ -283,7 +283,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     txBody = [
       callout(
         'red',
-        'Horizon testnet has no transaction with this hash',
+        'No transaction with this hash was found',
         h('p', null, 'Either the hash is wrong or the transaction has not reached Horizon yet. Nothing is proven by this link until the transaction is found.'),
         h('p', { class: 'mono-line' }, h('code', { class: 'wrap' }, txParam)),
       ),
@@ -293,8 +293,8 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     txBody = [
       callout(
         ok ? 'green' : 'red',
-        ok ? 'Horizon testnet found this transaction and it succeeded' : 'Horizon testnet found this transaction, and it FAILED',
-        h('p', null, 'Checked with Horizon testnet just now:'),
+        ok ? 'Transaction found and it succeeded' : 'Transaction found, and it FAILED',
+        h('p', null, 'Checked with Stellar Horizon just now:'),
       ),
       kv([
         ['Transaction hash', h('code', { class: 'wrap' }, txCheck.hash)],
@@ -305,13 +305,13 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
         ['Operations', txCheck.operationCount !== undefined ? String(txCheck.operationCount) : '—'],
         ['Explorer', h('a', { href: txCheck.link, target: '_blank', rel: 'noopener noreferrer', class: 'tx-link' }, txCheck.link)],
       ]),
-      h('p', { class: 'hint' }, 'This proves the transaction exists and succeeded on testnet. To tie it to this pocket, compare its time and details with the note and the owner’s links — a hash alone does not prove which pocket it touched.'),
+      h('p', { class: 'hint' }, 'This confirms the transaction exists and succeeded. To tie it to this pocket, compare its time and details with the note and the owner’s links — a hash alone does not prove which pocket it touched.'),
     ];
   }
 
   const txCard = card(
     'Check 3 — the transaction',
-    h('p', null, 'A transaction link goes to Stellar Expert (testnet). This page also asks Horizon testnet whether the transaction exists and succeeded.'),
+    h('p', null, 'A transaction link opens Stellar Expert. This page also asks Stellar Horizon whether the transaction exists and succeeded.'),
     ...txBody,
     txForm,
     txFormError,
@@ -341,7 +341,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     h(
       'div',
       { class: 'page-head' },
-      h('div', null, h('h1', null, 'Proof'), h('p', { class: 'lead' }, 'The dated note, a transaction link, and a fingerprint check for the deal — all checked in your browser against Stellar testnet.')),
+      h('div', null, h('h1', null, 'Proof'), h('p', { class: 'lead' }, 'The dated note, a transaction link, and a fingerprint check for the deal — all checked in your browser.')),
       stateBadge(st.state, st.expired),
     ),
     callout(
@@ -351,17 +351,17 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     ),
     dealCheck,
     noteCheck,
-    card('The pocket on testnet', kv(pocketRows)),
+    card('The pocket', kv(pocketRows)),
     listCard,
     txCard,
     callout(
       'blue',
       'What this proof shows — and what stays private',
-      h('p', null, 'Shows: the note written by the pocket contract and its Stellar dates; that the deal text in this link hashes to the fingerprint fixed in the pocket; and whether a transaction exists and succeeded on testnet.'),
+      h('p', null, 'Shows: the note written by the pocket contract and its Stellar dates; that the deal text in this link hashes to the fingerprint fixed in the pocket; and whether a transaction exists and succeeded.'),
       h('p', null, 'Public on-chain: pocket address, owner, buyer (if paid), amounts and times. Off-chain: the deal text and secret — they exist only in links the owner chooses to share, after #. This page never sends them to the server.'),
       h('p', null, 'Share a proof link only as far as you choose: the deal part after # reveals the deal text and secret; the tx part adds a transaction to check.'),
     ),
     h('div', { class: 'card card-quiet' }, links),
-    h('p', { class: 'hint' }, `Pocket ${short(pocket, 8)} · ${cfg.network} · explorer links open stellar.expert testnet.`),
+    h('p', { class: 'hint' }, `Pocket ${short(pocket, 8)} · explorer links open Stellar Expert.`),
   );
 }

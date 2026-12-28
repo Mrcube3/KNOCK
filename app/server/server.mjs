@@ -214,7 +214,7 @@ async function prepareWalletTx(body) {
   try {
     account = await C.getAccount(server, from);
   } catch {
-    throw new HttpError(400, 'This account is not on testnet yet. Use "Get test XLM" first.');
+    throw new HttpError(400, 'This account is not funded yet. Use "Get test XLM" first.');
   }
   const tx = new TransactionBuilder(account, {
     fee: '100000',
@@ -280,10 +280,10 @@ async function submitWalletTx(body) {
 // ------------------------------------------------------ throwaway test acts
 
 const TEST_ACCOUNTS = {
-  buyer1: { key: 'JUDGE_BUYER1_SECRET', label: 'throwaway test buyer 1 (clean)' },
-  buyer2: { key: 'JUDGE_BUYER2_SECRET', label: 'throwaway test buyer 2 (separate pocket)' },
-  thief: { key: 'JUDGE_THIEF_SECRET', label: 'throwaway test thief (on the test list)' },
-  merchant: { key: 'JUDGE_MERCHANT_SECRET', label: 'throwaway test merchant (gets paid)' },
+  buyer1: { key: 'JUDGE_BUYER1_SECRET', label: 'test buyer 1 (clean)' },
+  buyer2: { key: 'JUDGE_BUYER2_SECRET', label: 'test buyer 2 (separate pocket)' },
+  thief: { key: 'JUDGE_THIEF_SECRET', label: 'test thief (on the test list)' },
+  merchant: { key: 'JUDGE_MERCHANT_SECRET', label: 'test merchant (gets paid)' },
 };
 const OWNER_KEY = 'JUDGE_OWNER_SECRET';
 
@@ -520,21 +520,21 @@ async function judgeStart() {
     ownerKp,
     'A',
     price,
-    'Judge deal A (testnet demo): a second-hand camera, paid in test dollars',
+    'Judge deal A: a second-hand camera, paid in test dollars',
   );
   const B = await judgeCreatePocket(
     null,
     ownerKp,
     'B',
     price,
-    'Judge deal B (testnet demo): a bike repair, paid in test dollars',
+    'Judge deal B: a bike repair, paid in test dollars',
   );
   const C = await judgeCreatePocket(
     null,
     ownerKp,
     'C',
     price,
-    'Judge deal C (testnet demo): a festival ticket, paid in test dollars',
+    'Judge deal C: a festival ticket, paid in test dollars',
   );
 
   // The thief is put on the test list by two keepers. This also refreshes the
@@ -792,6 +792,7 @@ const MIME = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2',
 };
 
 function sendJson(res, status, body) {
@@ -847,7 +848,7 @@ function configPayload() {
       { name: 'Keeper 3', publicKey: deployments.accounts.keeper3 },
     ],
     testAccounts: {
-      owner: { label: 'throwaway test owner', publicKey: PUB[OWNER_KEY] },
+      owner: { label: 'test owner', publicKey: PUB[OWNER_KEY] },
       buyer1: { label: TEST_ACCOUNTS.buyer1.label, publicKey: PUB.JUDGE_BUYER1_SECRET },
       buyer2: { label: TEST_ACCOUNTS.buyer2.label, publicKey: PUB.JUDGE_BUYER2_SECRET },
       thief: { label: TEST_ACCOUNTS.thief.label, publicKey: PUB.JUDGE_THIEF_SECRET },
@@ -856,7 +857,7 @@ function configPayload() {
     flows: deployments.flows,
     generatedAt: deployments.generatedAt,
     demoAccountsNote:
-      'All judge/test accounts are throwaway Stellar TESTNET accounts signed by this local server. Testnet only. No real money. The list is a test list with made-up entries.',
+      'Test accounts are disposable Stellar testnet accounts signed by this local server. Test dollars have no real value. The list is made-up and uses our own test accounts only.',
   };
 }
 
@@ -987,7 +988,7 @@ async function handleApi(req, res, url) {
     try {
       acc = await horizon.loadAccount(address);
     } catch {
-      throw new HttpError(400, 'This account is not on testnet yet. Use "Get test XLM" first.');
+      throw new HttpError(400, 'This account is not funded yet. Use "Get test XLM" first.');
     }
     const asset = C.testDollarAsset(deployments.testDollar.issuer);
     const has = acc.balances.some(

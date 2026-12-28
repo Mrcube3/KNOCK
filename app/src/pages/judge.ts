@@ -1,6 +1,6 @@
-// Judge page (#/judge) — "Try to break it". Every step is a real Stellar
-// testnet transaction signed by labelled throwaway test accounts. Refused
-// actions are the contract's simulated answer; nothing is sent for them.
+// Judge page (#/judge) — "Try to break it". Every step is a Stellar testnet
+// transaction signed by labelled test accounts. Refused actions are the
+// contract's simulated answer; nothing is sent for them.
 import type { Config, JudgeSnapshot, Look } from '../api';
 import { judgeCall } from '../api';
 import type { Route } from '../router';
@@ -129,7 +129,7 @@ function pocketSummary(snap: JudgeSnapshot, key: 'A' | 'B' | 'C', cfg: Config): 
   const rows: [string, any][] = [
     ['Pocket contract', h('code', { class: 'wrap' }, pocket)],
     ['State', stateBadge(st.state, st.expired)],
-    ['Real balance in the pocket', fmtAmount(st.real)],
+    ['Actual balance in the pocket', fmtAmount(st.real)],
     ['Recorded for the buyer (left)', fmtAmount(st.left)],
     ['Spent', fmtAmount(st.spent)],
     ['Returned', fmtAmount(st.returned)],
@@ -273,9 +273,9 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     if (!busy) return null;
     return callout(
       'blue',
-      'Working on Stellar testnet…',
-      h('p', null, 'Sending real testnet transactions and waiting for each one. Some steps take 20–60 seconds — keep this tab open.'),
-      h('p', { class: 'mono-line', 'data-busy-timer': '1' }, `Working on testnet… ${Math.round((Date.now() - busyStart) / 1000)}s`),
+      'Working…',
+      h('p', null, 'Sending transactions and waiting for each one. Some steps take 20–60 seconds — keep this tab open.'),
+      h('p', { class: 'mono-line', 'data-busy-timer': '1' }, `Working… ${Math.round((Date.now() - busyStart) / 1000)}s`),
     );
   }
 
@@ -295,8 +295,8 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
         return h(
           'div',
           { class: 'step-detail', 'data-testid': 'detail-thief-refuse' },
-          refusedBlock(s.refused, 'The owner tried a plain Accept. This is the contract’s real simulated answer; no transaction was sent for it.'),
-          h('p', null, 'Then the owner refused. Pocket C is now ', h('strong', null, 'Returned'), ': the 25 test dollars went back to the thief, the real balance is 0 and no note was written.'),
+          refusedBlock(s.refused, 'The owner tried a plain Accept. This is the contract’s simulated answer; no transaction was sent for it.'),
+          h('p', null, 'Then the owner refused. Pocket C is now ', h('strong', null, 'Returned'), ': the 25 test dollars went back to the thief, the balance is 0 and no note was written.'),
           h('p', { class: 'mono-line' }, 'Owner refuses (returns to thief): ', txAnchor(cfg, s.backTx, s.backTx)),
         );
       case 'cleanPay':
@@ -349,9 +349,9 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     const startCard = card(
       hasSnap ? 'The run so far' : 'Start the run',
       h('p', null, hasSnap
-        ? `Started ${new Date(snap!.startedAt).toLocaleString()}. Every button below sends real testnet transactions with throwaway test accounts.`
-        : 'Press Start: three fresh pockets (A, B, C), a newly confirmed test list, and the test thief on it. About 40 seconds of real Stellar testnet transactions.'),
-      h('p', { class: 'hint' }, 'Every account here is a throwaway Stellar TESTNET account signed by the local server. The “stolen-money list” is a made-up test list with our own test accounts only — no real people, no real wallet addresses, no real money.'),
+        ? `Started ${new Date(snap!.startedAt).toLocaleString()}. Every button below sends a transaction.`
+        : 'Press Start: three fresh pockets (A, B, C), a newly confirmed test list, and the test thief on it. Takes about 40 seconds.'),
+      h('p', { class: 'hint' }, 'All accounts are disposable test accounts signed by the local server. The “stolen-money list” is a made-up test list using our own accounts only — no real people, no real wallet addresses, no real money.'),
       !hasSnap
         ? h('div', { class: 'row gap wrap' }, startButton('Start the run', 'btn btn-primary btn-big'))
         : h(
@@ -369,7 +369,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     // --------------------------------------------------------------- steps
     const stepsCard = card(
       'Six presses, one story',
-      h('p', { class: 'hint' }, 'One press per step. A refused step is simulation only — the contract’s real answer, and no transaction is sent.'),
+      h('p', { class: 'hint' }, 'One press per step. A refused step is a simulation only — the contract refuses and no transaction is sent.'),
       h(
         'ol',
         { class: 'steps-list' },
@@ -387,7 +387,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
               'data-testid': step.testid,
               onclick: () => void runStep(step),
             },
-            running ? 'Working on testnet…' : done ? 'Done — ran on testnet' : step.button,
+            running ? 'Working…' : done ? 'Done' : step.button,
           );
           return h(
             'li',
@@ -396,7 +396,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
               'div',
               { class: 'step-head' },
               h('h3', null, step.title),
-              done ? badge('green', 'done on testnet') : idx === 0 || prevDone ? badge('amber', 'ready') : badge('gray', 'waiting'),
+              done ? badge('green', 'done') : idx === 0 || prevDone ? badge('amber', 'ready') : badge('gray', 'waiting'),
             ),
             h('p', null, step.description),
             !done ? button : stepDetail(step),
@@ -408,13 +408,13 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     // ------------------------------------------------------------ accounts
     const accountsCard = hasSnap
       ? card(
-          'Throwaway test accounts (testnet only)',
-          h('p', { class: 'hint' }, 'Throwaway Stellar testnet accounts. The local server keeps their keys in the git-ignored .env so one press can sign for them. Test dollars are our own KNOCKUSD token — no real value.'),
+          'Test accounts',
+          h('p', { class: 'hint' }, 'Disposable test accounts. The local server keeps their keys in the git-ignored .env so each step can sign in one press. Test dollars are our own KNOCKUSD token and have no real value.'),
           h(
             'dl',
             { class: 'kv' },
             h('dt', null, 'Test owner'),
-            h('dd', null, h('code', { class: 'wrap' }, snap!.owner), ' ', h('span', { class: 'muted' }, 'throwaway test owner')),
+            h('dd', null, h('code', { class: 'wrap' }, snap!.owner), ' ', h('span', { class: 'muted' }, 'test account')),
             h('dt', null, 'Buyer 1'),
             h('dd', null, h('code', { class: 'wrap' }, snap!.accounts.buyer1), ' · test dollars: ', fmtDollars(snap!.balances.buyer1), ' · ', pocketLookBadge(snap!, snap!.accounts.buyer1)),
             h('dt', null, 'Buyer 2'),
@@ -460,13 +460,13 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
       h(
         'div',
         { class: 'page-head' },
-        h('div', null, h('h1', null, 'Try to break it'), h('p', { class: 'lead' }, 'Be the flagged thief, then the clean buyer, then the keeper who flags them. Six presses on real Stellar testnet — watch one pocket stop while another keeps paying.')),
-        badge('amber', 'real Stellar testnet · throwaway accounts'),
+        h('div', null, h('h1', null, 'Try to break it'), h('p', { class: 'lead' }, 'Be the flagged thief, then the clean buyer, then the keeper who flags them. Six steps — watch one pocket stop while another keeps paying.')),
+        badge('blue', 'Stellar testnet · demo accounts'),
       ),
       h(
         'p',
         { class: 'page-note' },
-        h('strong', null, 'No stand-in, no mock: every step is real testnet'),
+        h('strong', null, 'Every step is a transaction on Stellar testnet'),
         ' — the same contracts and test list this app uses. A “refused” step is the contract’s simulated answer and sends nothing.',
       ),
       busyCallout(),
@@ -479,13 +479,13 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
         ? h(
             'div',
             { class: 'row between gap wrap start-over' },
-            h('span', { class: 'hint' }, 'Start over opens three new pockets. The old ones stay on testnet, untouched.'),
+            h('span', { class: 'hint' }, 'Start over opens three new pockets. The old ones are left untouched.'),
             startButton('Start over with fresh pockets', 'btn btn-small'),
           )
         : null,
       detailsBox(
         'What this page does and does not prove',
-        h('p', null, 'It proves on testnet that: a flagged buyer’s plain accept is refused; a clean payment is accepted with a dated note; flagging that buyer later stops spending from that pocket while another pocket still pays; the owner can still return the remaining money to the buyer; and money pushed straight to a pocket is labelled sender unknown forever.'),
+        h('p', null, 'It shows that: a flagged buyer’s plain accept is refused; a clean payment is accepted with a dated note; flagging that buyer later stops spending from that pocket while another pocket still pays; the owner can still return the remaining money to the buyer; and money pushed straight to a pocket is labelled sender unknown forever.'),
         h('p', null, 'It does not prove the money was stolen or clean. KNOCK cannot know that before someone reports it, and it cannot stop a freeze. This does not stop a freeze and is not legal advice.'),
       ),
     );
@@ -493,7 +493,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     if (busy) {
       timer = window.setInterval(() => {
         const el = root.querySelector('[data-busy-timer]');
-        if (el) el.textContent = `Working on testnet… ${Math.round((Date.now() - busyStart) / 1000)}s`;
+        if (el) el.textContent = `Working… ${Math.round((Date.now() - busyStart) / 1000)}s`;
       }, 500);
     }
   }
@@ -502,7 +502,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     return h(
       'button',
       { type: 'button', class: cls, disabled: Boolean(busy), 'data-testid': 'judge-start', onclick: () => void startRun() },
-      busy === 'start' ? 'Starting on testnet…' : label,
+      busy === 'start' ? 'Starting…' : label,
     );
   }
 

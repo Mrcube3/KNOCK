@@ -1,16 +1,16 @@
 import { test, expect } from '@playwright/test';
 
-// The whole "Try to break it" run: every step is a real Stellar testnet
-// transaction with throwaway test accounts. One test drives the six steps
+// The whole "Try to break it" run: every step is a Stellar testnet
+// transaction with test accounts. One test drives the six steps
 // from the page, then reloads the page to check the run is remembered.
 test.describe('Judge page — try to break it, in order', () => {
   test('the six steps run on testnet and show honest refusals and notes', async ({ page }) => {
     test.setTimeout(600_000);
     await page.goto('/#/judge');
     await expect(page.getByRole('heading', { name: 'Try to break it' })).toBeVisible();
-    await expect(page.getByText('No stand-in, no mock: every step is real testnet')).toBeVisible();
-    await expect(page.getByText('Every account here is a throwaway Stellar TESTNET account').first()).toBeVisible();
-    await expect(page.getByText('real Stellar testnet · throwaway accounts').first()).toBeVisible();
+    await expect(page.getByText('Every step is a transaction on Stellar testnet')).toBeVisible();
+    await expect(page.getByText('All accounts are disposable test accounts signed by the local server').first()).toBeVisible();
+    await expect(page.getByText('Stellar testnet · demo accounts').first()).toBeVisible();
 
     // Start: creates three pockets, confirms the list, flags the test thief.
     await page.getByTestId('judge-start').click();
@@ -18,7 +18,7 @@ test.describe('Judge page — try to break it, in order', () => {
     await expect(page.getByTestId('judge-pocket-A')).toContainText('empty — no payment yet');
     await expect(page.getByTestId('judge-pocket-A')).toContainText('no buyer yet');
     await expect(page.getByTestId('judge-pocket-C')).toContainText('empty — no payment yet');
-    await expect(page.getByRole('heading', { name: 'Throwaway test accounts (testnet only)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Test accounts' })).toBeVisible();
     await expect(page.getByText('Test thief').first()).toBeVisible();
 
     // Step 1: flagged thief pays; money waits at the door.

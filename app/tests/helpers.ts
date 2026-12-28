@@ -5,7 +5,7 @@ export type TestBuyer = 'buyer1' | 'buyer2' | 'thief';
 /**
  * Put the made-up test list in a known state before a test:
  * unflag the given clean buyers, flag the given flagged buyers (with the
- * throwaway keepers), then confirm the list fresh so accept/spend work.
+ * test keepers), then confirm the list fresh so accept/spend work.
  */
 export async function prepareList(
   request: APIRequestContext,
@@ -34,10 +34,10 @@ export interface DealLinks {
 }
 
 export function doneTitle(page: Page) {
-  return page.locator('.callout-title').filter({ hasText: 'Done on testnet' }).first();
+  return page.locator('.callout-title').filter({ hasText: 'Done' }).first();
 }
 
-/** Fill the New deal form as the throwaway test owner and create a real pocket. */
+/** Fill the New deal form as the test owner account and create a pocket. */
 export async function createDealViaPage(page: Page, what: string, price: string): Promise<DealLinks> {
   await page.goto('/#/new');
   await page.getByTestId('what-input').fill(what);
@@ -46,7 +46,7 @@ export async function createDealViaPage(page: Page, what: string, price: string)
   await page.getByTestId('create-deal').click();
 
   const result = page.getByTestId('deal-result');
-  await expect(result.locator('.callout-title').filter({ hasText: 'Done on testnet' }).first()).toBeVisible({ timeout: 90_000 });
+  await expect(result.locator('.callout-title').filter({ hasText: 'Done' }).first()).toBeVisible({ timeout: 90_000 });
   const urls = (await result.locator('.link-box-url').allTextContents()).map((s) => s.trim());
   expect(urls.length, 'three links: buyer, owner, proof').toBe(3);
   const m = urls[0].match(/#\/pay\/(C[A-Z2-7]{55})\?deal=([A-Za-z0-9_-]+)/);
@@ -60,7 +60,7 @@ export async function createDealViaPage(page: Page, what: string, price: string)
   };
 }
 
-/** Open the buyer page and pay with a labelled throwaway test account. */
+/** Open the buyer page and pay with a labelled test account. */
 export async function payAsTestBuyer(page: Page, buyerUrl: string, buyer: TestBuyer): Promise<void> {
   await page.goto(buyerUrl);
   await expect(page.locator('.deal-what')).toBeVisible();
@@ -69,16 +69,16 @@ export async function payAsTestBuyer(page: Page, buyerUrl: string, buyer: TestBu
   await expect(page.locator('.badge-amber').filter({ hasText: 'waiting at the door' }).first()).toBeVisible();
 }
 
-/** Extract the hash from the newest "Done on testnet" result box. */
+/** Extract the hash from the newest "Done" result box. */
 export async function resultTxHash(page: Page): Promise<string> {
-  const box = page.locator('.callout-green').filter({ hasText: 'Done on testnet' }).first();
+  const box = page.locator('.callout-green').filter({ hasText: 'Done' }).first();
   await expect(box).toBeVisible();
   const hash = (await box.locator('a.tx-link').first().textContent())?.trim() || '';
   expect(hash).toMatch(/^[0-9a-f]{64}$/);
   return hash;
 }
 
-/** Open the door page as the throwaway test owner and accept a clean payment. */
+/** Open the door page as the test owner account and accept a clean payment. */
 export async function acceptCleanPayment(page: Page, doorUrl: string): Promise<string> {
   await page.goto(doorUrl);
   await expect(page.getByTestId('door-accept')).toBeVisible({ timeout: 30_000 });

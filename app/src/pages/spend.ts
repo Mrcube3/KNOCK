@@ -134,7 +134,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       } else {
         const w = connectedWallet();
         if (!w) {
-          last = { result: { ok: false, error: { message: 'Connect the owner Freighter wallet first (testnet only), or choose the throwaway test owner account.' } }, okText: '' };
+          last = { result: { ok: false, error: { message: 'Connect the owner Freighter wallet first (set it to Testnet), or choose the test owner account.' } }, okText: '' };
           paint();
           return;
         }
@@ -156,7 +156,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
     const to = recipientInput.value.trim();
     const amount = parseDollars(amountInput.value);
     if (!ADDRESS_RE.test(to)) {
-      setError('Recipient must be a Stellar testnet account address (G…) or contract address (C…).');
+      setError('Recipient must be a Stellar account address (G…) or contract address (C…).');
       return;
     }
     if (amount === null) {
@@ -170,7 +170,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
     }
     setError('');
     const btn = root.querySelector<HTMLButtonElement>('[data-testid="spend-pay"]');
-    if (btn) setBusy(btn, true, 'Paying on testnet…');
+    if (btn) setBusy(btn, true, 'Paying…');
     void doPay(selected as string, to, amount).finally(() => {
       if (btn) setBusy(btn, false);
     });
@@ -204,7 +204,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
               void load();
             },
           }),
-          h('span', null, h('strong', null, 'Throwaway test owner account'), ' — server signs; testnet only'),
+          h('span', null, h('strong', null, 'Test owner account'), ' — server signs'),
         ),
         h(
           'label',
@@ -225,11 +225,11 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
           h('span', null, h('strong', null, 'My Freighter wallet'), ' — you sign in Freighter (set it to Testnet)'),
         ),
       ),
-      mode === 'wallet' ? walletBar() : testAccountNote(cfg, 'The throwaway test owner account is signed by the local server. Use it to try spending in one press.'),
+      mode === 'wallet' ? walletBar() : testAccountNote(cfg, 'The test owner account is signed by the local server. Use it to try spending in one press.'),
     );
 
     if (loading) {
-      mount(root, h('div', { class: 'page-head' }, h('h1', null, 'Spend')), sourceCard, card(null, h('p', { class: 'loading' }, 'Reading accepted pockets from Stellar testnet…')));
+      mount(root, h('div', { class: 'page-head' }, h('h1', null, 'Spend')), sourceCard, card(null, h('p', { class: 'loading' }, 'Reading accepted pockets…')));
       return;
     }
     if (loadErr) {
@@ -237,7 +237,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
         root,
         h('div', { class: 'page-head' }, h('h1', null, 'Spend')),
         sourceCard,
-        card(null, callout('red', 'Could not read pockets from testnet', h('p', null, loadErr)), h('button', { type: 'button', class: 'btn', onclick: () => void load() }, 'Try again')),
+        card(null, callout('red', 'Could not read pockets', h('p', null, loadErr)), h('button', { type: 'button', class: 'btn', onclick: () => void load() }, 'Try again')),
       );
       return;
     }
@@ -249,7 +249,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
     if (!selectedRead || !selected) {
       let empty: HTMLElement;
       if (mode === 'wallet' && !connectedWallet()) {
-        empty = card(null, callout('amber', 'Connect Freighter to choose a pocket', h('p', null, 'Connect the owner wallet above (testnet), or switch to the throwaway test owner account.')));
+        empty = card(null, callout('amber', 'Connect Freighter to choose a pocket', h('p', null, 'Connect the owner wallet above (set Freighter to Testnet), or switch to the test owner account.')));
       } else if (directPocket) {
         empty = card(null, callout('red', 'This pocket could not be read', h('p', null, 'Check the address in the link.')));
       } else {
@@ -315,7 +315,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       ['Owner', h('code', { class: 'wrap' }, st.owner)],
       ['State', stateBadge(st.state, st.expired)],
       ['Recorded for the buyer (left)', fmtAmount(st.left)],
-      ['Real balance in the pocket', fmtAmount(st.real)],
+      ['Actual balance in the pocket', fmtAmount(st.real)],
       ['Available to spend now', h('strong', { 'data-testid': 'spend-available' }, fmtAmount(max.toString()))],
       ['Spent so far', fmtAmount(st.spent)],
       ['Returned to the buyer', fmtAmount(st.returned)],
@@ -332,7 +332,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       warnings.push(callout('amber', 'This pocket has nothing accepted to spend', h('p', null, 'Only an accepted payment can be spent. Waiting money is not the owner’s until accepted.')));
     }
     if (BigInt(st.taken_back) > 0n) {
-      warnings.push(callout('red', 'Taken back by the coin’s issuer', h('p', null, `${fmtAmount(st.taken_back)} was taken back by the coin’s issuer. Spending uses the real balance (${fmtAmount(st.real)}); the note stays unchanged.`)));
+      warnings.push(callout('red', 'Taken back by the coin’s issuer', h('p', null, `${fmtAmount(st.taken_back)} was taken back by the coin’s issuer. Spending uses the actual balance (${fmtAmount(st.real)}); the note stays unchanged.`)));
     }
     if (known && st.note) {
       warnings.push(card('The list check for this buyer', listSummaryCard(st, selectedRead.look, selectedRead.list, now)));
@@ -363,7 +363,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       type: 'text',
       autocomplete: 'off',
       spellcheck: 'false',
-      placeholder: 'G… account or C… contract (testnet)',
+      placeholder: 'G… account or C… contract',
       value: recipient,
     });
     recipientInput.addEventListener('input', () => {
@@ -402,7 +402,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
           recipient = cfg.testAccounts.merchant.publicKey;
         },
       },
-      'Fill throwaway test merchant address',
+      'Fill test merchant address',
     );
 
     const payBtn = h(
@@ -414,12 +414,12 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
     const form = h(
       'form',
       { class: 'form-grid', onsubmit: handlePaySubmit },
-      h('label', { for: 'spend-to' }, 'Pay to (account G… or contract C… on testnet)'),
+      h('label', { for: 'spend-to' }, 'Pay to (account G… or contract C…)'),
       recipientInput,
-      h('div', { class: 'row gap wrap' }, fillMerchant, h('span', { class: 'hint' }, `Throwaway test merchant: ${short(cfg.testAccounts.merchant.publicKey, 8)}`)),
+      h('div', { class: 'row gap wrap' }, fillMerchant, h('span', { class: 'hint' }, `Test merchant: ${short(cfg.testAccounts.merchant.publicKey, 8)}`)),
       h('label', { for: 'spend-amount' }, 'Amount (test dollars)'),
       h('div', { class: 'input-row' }, amountInput, fillAll),
-      h('p', { class: 'hint' }, `Available now: ${fmtAmount(max.toString())} (the smaller of what is recorded for the buyer and the real balance in the pocket).`),
+      h('p', { class: 'hint' }, `Available now: ${fmtAmount(max.toString())} (the smaller of what is recorded for the buyer and the actual balance in the pocket).`),
       formError,
       h('div', { class: 'row gap wrap' }, payBtn),
     );

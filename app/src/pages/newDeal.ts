@@ -106,7 +106,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
   const sourceSelect = h(
     'select',
     { id: 'owner-source', 'data-testid': 'owner-source' },
-    h('option', { value: 'test' }, 'Throwaway test owner (server signs)'),
+    h('option', { value: 'test' }, 'Test owner account (server signs)'),
     h('option', { value: 'wallet' }, 'My Freighter wallet (I sign)'),
   );
   const createBtn = h('button', { type: 'button', class: 'btn btn-primary', 'data-testid': 'create-deal' }, 'Create pocket and links');
@@ -117,9 +117,9 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       mount(walletHolder, walletBar());
     } else {
       sourceHint.replaceChildren(
-        'Owner address: throwaway test owner ',
+        'Owner address: test owner account ',
         h('code', { class: 'wrap' }, cfg.testAccounts.owner.publicKey),
-        '. The local server signs for it — testnet only, never send real money here.',
+        '. The local server signs for it. Never send real money here.',
       );
       mount(walletHolder);
     }
@@ -194,7 +194,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
     const deal: Deal = { what, price: price.toString(), coin: cfg.testDollar.contract, lastDay, secret };
     const fingerprint = dealFingerprintHex(deal);
 
-    setBusy(createBtn, true, sourceSelect.value === 'wallet' ? 'Approve in Freighter…' : 'Opening the pocket on testnet…');
+    setBusy(createBtn, true, sourceSelect.value === 'wallet' ? 'Approve in Freighter…' : 'Opening the pocket…');
     lastResult = null;
     showResult();
     try {
@@ -202,7 +202,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       if (sourceSelect.value === 'wallet') {
         const addr = connectedWallet();
         if (!addr) {
-          lastResult = { result: { ok: false, error: { message: 'Connect your Freighter wallet first (testnet only), or choose the throwaway test owner account.' } }, okText: '' };
+          lastResult = { result: { ok: false, error: { message: 'Connect your Freighter wallet first (set it to Testnet), or choose the test owner account.' } }, okText: '' };
           return;
         }
         result = await walletAction(
@@ -272,7 +272,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       'p',
       { class: 'hint' },
       'Who can pay: ',
-      'a wallet that signs Stellar testnet contract calls — this build connects Freighter. Exchange support is not claimed. Buyers need a little test XLM and test dollars.',
+      'a wallet that signs Stellar contract calls — this build connects Freighter. Exchange support is not claimed. Buyers need a little test XLM and test dollars.',
     ),
     resultArea,
   );
@@ -285,8 +285,8 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
 
   const flows = cfg.flows;
   const demoDetails = detailsBox(
-    'Four real flows, already on testnet',
-    h('p', { class: 'hint' }, 'Created by the deploy script with real testnet transactions. Refused actions are the contract’s real simulated answers — nothing was sent for them.'),
+    'Four recorded flows',
+    h('p', { class: 'hint' }, 'Run by the deploy script. Refused actions are the contract’s simulated answers — nothing was sent for them.'),
     h(
       'ul',
       { class: 'demo-list' },
@@ -325,7 +325,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       h('dt', null, 'Pocket code hash (fixed, no upgrade)'),
       h('dd', null, h('code', { class: 'wrap' }, cfg.contracts.pocketWasmHash)),
       h('dt', null, 'Network'),
-      h('dd', null, 'Stellar testnet only — deploy passphrase “', cfg.networkPassphrase, '”'),
+      h('dd', null, 'Stellar testnet — passphrase “', cfg.networkPassphrase, '”'),
     ),
   );
 

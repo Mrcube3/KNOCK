@@ -64,7 +64,7 @@ export function walletBar(): HTMLElement {
       btn.addEventListener('click', async () => {
         setBusy(btn, true, 'Check Freighter…');
         msg.className = 'status-line status-gray';
-        msg.textContent = 'Approve the connection in Freighter. Set Freighter to Testnet.';
+        msg.textContent = 'Approve the connection in Freighter (Testnet).';
         try {
           const addr = await connectFreighter();
           setCurrent(addr);
@@ -133,12 +133,12 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
         dollarBtn.addEventListener('click', async () => {
           setBusy(dollarBtn, true, b.hasTrustline ? 'Minting test dollars…' : 'Approve trustline in Freighter…');
           msg.className = 'status-line status-gray';
-          msg.textContent = b.hasTrustline ? '' : 'Freighter will ask you to sign the trustline transaction. Testnet only.';
+          msg.textContent = b.hasTrustline ? '' : 'Freighter will ask you to sign the trustline transaction.';
           try {
             const r = await getTestDollars(addr, cfg);
             if (r.ok) {
               msg.className = 'status-line status-green';
-              msg.textContent = '1,000 test dollars added to your testnet wallet.';
+              msg.textContent = '1,000 test dollars added to your wallet.';
             } else {
               msg.className = 'status-line status-red';
               msg.textContent = r.error?.message || 'Could not get test dollars';
@@ -182,7 +182,7 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
       btn.addEventListener('click', async () => {
         setBusy(btn, true, 'Check Freighter…');
         msg.className = 'status-line status-gray';
-        msg.textContent = 'Approve the connection in Freighter. Set Freighter to Testnet.';
+        msg.textContent = 'Approve the connection in Freighter (Testnet).';
         try {
           const addr = await connectFreighter();
           setCurrent(addr);
@@ -210,11 +210,11 @@ function trim(xlm: string): string {
   return n.toFixed(2).replace(/\.00$/, '');
 }
 
-/** Small labelled note used on pages that show throwaway test accounts. */
+/** Small labelled note used on pages that show test accounts. */
 export function testAccountNote(cfg: Config, text: string): HTMLElement {
   return callout(
     'blue',
-    'Throwaway test accounts — testnet only',
+    'Test accounts',
     h('p', null, text),
     h('p', { class: 'hint' }, cfg.demoAccountsNote),
   );

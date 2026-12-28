@@ -316,7 +316,7 @@ export function kv(pairs: [string, Child][]): HTMLElement {
   );
 }
 
-export function setBusy(btn: HTMLButtonElement, busy: boolean, busyText = 'Working on testnet…'): void {
+export function setBusy(btn: HTMLButtonElement, busy: boolean, busyText = 'Working…'): void {
   if (busy) {
     if (!btn.dataset.label) btn.dataset.label = btn.textContent || '';
     btn.disabled = true;
@@ -335,7 +335,7 @@ export function resultView(result: ActionResult, cfg: Config, okText: string): H
     const hash = result.txHash || result.hash;
     return callout(
       'green',
-      'Done on testnet',
+      'Done',
       h('p', null, okText),
       hash ? h('p', { class: 'mono-line' }, 'Transaction: ', txAnchor(cfg, hash, hash)) : null,
     );
@@ -345,7 +345,7 @@ export function resultView(result: ActionResult, cfg: Config, okText: string): H
       'amber',
       'Refused by the contract (simulation only — nothing was sent)',
       h('p', null, result.error?.message || 'the contract refused this action'),
-      h('p', { class: 'hint' }, 'No transaction was sent and no money moved. This is the contract’s real simulated answer.'),
+      h('p', { class: 'hint' }, 'No transaction was sent and no money moved. This is the contract’s simulated answer.'),
     );
   }
   const hash = result.txHash || result.hash;

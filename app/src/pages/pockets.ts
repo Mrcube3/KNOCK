@@ -42,7 +42,7 @@ function pocketCard(item: PocketListItem, cfg: Config, list: { version: number; 
     ['Pocket contract', h('code', { class: 'wrap' }, item.pocket)],
     ['Price fixed at creation', fmtAmount(st.price)],
     ['Recorded for the buyer (left)', fmtAmount(st.left)],
-    ['Real balance', fmtAmount(st.real)],
+    ['Actual balance', fmtAmount(st.real)],
     ['Spent', fmtAmount(st.spent)],
     ['Returned', fmtAmount(st.returned)],
   ];
@@ -156,7 +156,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
               void load();
             },
           }),
-          h('span', null, h('strong', null, 'My Freighter wallet'), ' — you sign; testnet only'),
+          h('span', null, h('strong', null, 'My Freighter wallet'), ' — you sign in Freighter'),
         ),
         h(
           'label',
@@ -173,7 +173,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
               void load();
             },
           }),
-          h('span', null, h('strong', null, 'Throwaway test owner account'), ' — server signs; testnet only'),
+          h('span', null, h('strong', null, 'Test owner account'), ' — server signs'),
         ),
       ),
       mode === 'wallet' ? walletBar() : h('p', { class: 'hint' }, 'Owner address: ', h('code', { class: 'wrap' }, cfg.testAccounts.owner.publicKey)),
@@ -243,19 +243,19 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
     // ------------------------------------------------------------- results
     let body: HTMLElement[] = [];
     if (loading) {
-      body = [card(null, h('p', { class: 'loading' }, 'Reading pockets from Stellar testnet…'))];
+      body = [card(null, h('p', { class: 'loading' }, 'Reading pockets…'))];
     } else if (mode === 'wallet' && !connectedWallet()) {
       body = [
         card(
           null,
-          callout('amber', 'Connect Freighter to see your pockets', h('p', null, 'Connect the owner wallet above (set Freighter to Testnet), or switch to the throwaway test owner.')),
+          callout('amber', 'Connect Freighter to see your pockets', h('p', null, 'Connect the owner wallet above (set Freighter to Testnet), or switch to the test owner.')),
         ),
       ];
     } else if (loadErr) {
       body = [
         card(
           null,
-          callout('red', 'Could not read pockets from testnet', h('p', null, loadErr)),
+          callout('red', 'Could not read pockets', h('p', null, loadErr)),
           h('button', { type: 'button', class: 'btn', onclick: () => void load() }, 'Try again'),
         ),
       ];
@@ -343,7 +343,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
       callout(
         'blue',
         'What green means here',
-        h('p', null, 'Green means “not on this list at this time”. It never means safe or clean. The list is a made-up test list run by three keepers on testnet; two must agree to flag or unflag. Keepers cannot move money, open pockets or change notes. A later flag stops spending from that one pocket only and never rewrites its note.'),
+        h('p', null, 'Green means “not on this list at this time”. It never means safe or clean. The list is a made-up test list run by three keepers; two must agree to flag or unflag. Keepers cannot move money, open pockets or change notes. A later flag stops spending from that one pocket only and never rewrites its note.'),
       ),
     );
   }

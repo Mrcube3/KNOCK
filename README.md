@@ -40,7 +40,7 @@ Check the tests yourself:
 ```bash
 npm run test:contracts   # Rust: list 10, pocket 30, factory 8 passed (about 75 s)
 npm run test:logic       # 14 checks: browser SHA-256 and deal links vs Node crypto
-npm run test:e2e         # Playwright, real Stellar testnet: 6 passed (about 4 min)
+npm run test:e2e         # Playwright, Stellar testnet: 6 passed (about 4.3 min)
 ```
 
 Real outputs are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
@@ -51,7 +51,7 @@ Real outputs are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 Open `http://127.0.0.1:8787`, then:
 
-1. **Try to break it** (in the top bar; `#/judge`) → press **Start the run**. In about 40 seconds the server creates three fresh pockets (A, B, C) for the throwaway test owner, confirms the made-up test list fresh, and puts the test thief on it. Then press the six buttons **in order** (each turns into "Done — ran on testnet"; about 1.6 minutes total):
+1. **Try to break it** (in the top bar; `#/judge`) → press **Start the run**. In about 40 seconds the server creates three fresh pockets (A, B, C) for the throwaway test owner, confirms the made-up test list fresh, and puts the test thief on it. Then press the six buttons **in order** (each turns into "Done"; about 1.6 minutes total):
    1. **Test thief pays pocket C** → flagged buyer pays 25 test dollars; money waits at the door.
    2. **Owner tries Accept, then refuses** → plain Accept is **refused by simulation only** (`Flagged (pocket contract error 4)`, no transaction link, no note). The owner then refuses: the 25 goes back to the thief and no note is written.
    3. **Buyer 1 pays A, owner accepts** → money waits, then the owner accepts and the contract writes a dated note (from buyer 1, 25 test dollars, warned: no).
@@ -63,20 +63,20 @@ Open `http://127.0.0.1:8787`, then:
 2. **Proof page** (`#/proof/...`): open a proof link from the result boxes or from `deployments/testnet.json` (`flows.accepted.pagePaths.proof`). It shows:
    - **Check 1** — the browser re-hashes the deal text from the link and compares it with the fingerprint fixed in the pocket contract: **MATCH**.
    - **Check 2** — the dated note written by the contract (buyer, coin, amount, fingerprint, time knocked, time accepted, list version, warned, accepted anyway).
-   - **Check 3** — Horizon testnet says the transaction exists and succeeded.
+   - **Check 3** — "Transaction found and it succeeded" (checked with Stellar Horizon).
    With a tampered link (the deal text in the `#` part edited, same pocket), Check 1 says **does NOT match** (NO MATCH) and the buyer page disables paying. The page also says: *"This does not stop a freeze and is not legal advice."*
 
 3. **Optional, the full buyer and owner journey** (about 1 minute, real testnet):
-   - **New deal**: "What is sold" e.g. `one used bicycle`, price `25` test dollars, last day in the future, **Who owns the pocket** → *Throwaway test owner (server signs)* → **Create pocket and links**. You get three links: buyer, owner, proof.
-   - Open the **buyer link** → *Or pay as a throwaway test buyer (server signs, testnet only)* → **Pay as this test buyer** next to buyer 1. The money waits at the door ("Money is waiting at the door", list: "not on this list at this time").
+   - **New deal**: "What is sold" e.g. `one used bicycle`, price `25` test dollars, last day in the future, **Who owns the pocket** → *Test owner account (server signs)* → **Create pocket and links**. You get three links: buyer, owner, proof.
+   - Open the **buyer link** → *Or pay as a test buyer (server signs)* → **Pay as this test buyer** next to buyer 1. The money waits at the door ("Money is waiting at the door", list: "not on this list at this time").
    - Open the **owner link (At the door)** → **Accept the payment**. The note appears with a Stellar date.
-   - **Pockets** lists each accepted payment and what is left. **Spend** → choose a pocket, press **Fill throwaway test merchant address**, amount `10`, press **Pay from this pocket** → 15 left; trying to spend more than is left is refused by the form.
+   - **Pockets** lists each accepted payment and what is left. **Spend** → choose a pocket, press **Fill test merchant address**, amount `10`, press **Pay from this pocket** → 15 left; trying to spend more than is left is refused by the form.
    - Back on **At the door**, **Return what is left…** needs the clear second step (**Yes, return it to the buyer**); the pocket becomes Returned and the note is unchanged.
    - **Proof** shows MATCH, the note and the transaction check.
 
 Wrapper note: the **"My Freighter wallet"** path is `WRITTEN` and calls the real `@stellar/freighter-api` 6.0.2, but it was **not exercised end-to-end** in tests. The tested path uses the labelled throwaway test accounts signed by the local server. Never treat this local server as a wallet for real money: it has none and never touches mainnet.
 
-Design note: the pages use a clean white canvas with soft violet light, deep indigo ink, bold sans headlines, pill-shaped actions and an indigo-to-violet arch/door mark. The first pass took editorial cues from the Nouvelle Parfumerie Gandour website case study at dd.nyc; the final palette and controls were refined toward the notarity.com landing screenshot the owner shared. Only the general design direction was borrowed — no assets, images, fonts, copy or code from either site are used; the app loads no external fonts or images. Screen readers and small phones get the same pages: the layout is responsive down to 320px, controls are at least 44px tall on phones, and secondary detail sits in collapsed sections.
+Design note: the pages use a clean white canvas with soft violet light, deep indigo ink, bold grotesk headlines, pill-shaped actions and an indigo-to-violet arch/door mark. The first pass took editorial cues from the Nouvelle Parfumerie Gandour website case study at dd.nyc; the final palette and controls were refined toward the notarity.com landing screenshot the owner shared. Only the general design direction was borrowed — no assets, images, copy or code from either site are used. Typefaces are self-hosted open-source fonts: **Inter Variable** and **Instrument Sans Variable** (SIL Open Font License 1.1; woff2 files and licence texts in `app/public/fonts/`), served from this app with no third-party font requests. Screen readers and small phones get the same pages: the layout is responsive down to 320px, controls are at least 44px tall on phones, and secondary detail sits in collapsed sections.
 
 ---
 
@@ -209,7 +209,7 @@ Honest flows tested locally: `honest_pay_accept_spend_part_spend_rest`, `honest_
 **Real (WORKS ON TESTNET, links above):**
 - Three Soroban contracts on Stellar testnet: `knock_list`, `knock_factory`, and the `KNOCKUSD` Stellar Asset Contract.
 - Real accepted, refused and flagged-later flows with transaction links; refused actions are the contract's real simulation answer — **no transaction was sent and no hash exists**.
-- Pages built with Vite and served by the local Node server; Playwright drove real testnet transactions through the pages: **6 passed (4.0 min)**, one worker.
+- Pages built with Vite and served by the local Node server; Playwright drove testnet transactions through the pages: **6 passed (4.3 min)**, one worker.
 - `npm run test:contracts`: 10 list + 30 pocket + 8 factory tests passed. `npm run test:logic`: 14 checks passed.
 
 **Simulated / stand-ins (labelled on screen and here):**
