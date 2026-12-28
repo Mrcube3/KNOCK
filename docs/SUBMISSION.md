@@ -81,7 +81,7 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 - **Nullius** proves that someone is not on a sanctions list.
 - **CaseFreeze** is a public record of freezes after they happen.
 - **Icewrit** helps validators prepare and check a freeze.
-- **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each decision gets a dated note and its own address.
+- **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each accepted payment gets a dated note and its own address.
 
 ## Team
 
