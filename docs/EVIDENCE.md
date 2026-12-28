@@ -126,53 +126,53 @@ Pocket 2 (deal 2: "two hours of tutoring", separate buyer 2) kept working at the
 
 Test XLM came from Friendbot and has no real value. Storage rent is part of the `create` fee and of the contract's storage writes; TTL is extended on every write (about 30 days threshold, 90 days target).
 
-## Logic checks
+## Real-pocket check
 
-`npm run test:logic`: 16 checks passed. They compare the browser's SHA-256 with Node's, compare the browser and server copies of the deal fingerprint and link format, check that tampered or damaged links are caught, re-hash the deals recorded in `deployments/testnet.json`, and check with simulated network answers that a transaction is only retried after it has expired.
+`npm run test:logic`: 16 checks passed, then 11 of 11 pocket-check tests. Also run with Node 22.24.0.
+
+- The server and browser checks accept KNOCK's code, and refuse other code, a coin, shared code (Protocol 28), an empty address, another list and another coin. If Stellar does not answer, they refuse.
+- The 16 checks cover hashing, deal links, tampered links, and that a transaction is only retried after it has expired.
+
+On testnet, a labelled fake pocket was deployed: `CAZHWNV6QP35OZWEUBMAAKSCZGGZA7TQGKTKRNX4TQ3PYAON5TPEC52I` ([transaction](https://stellar.expert/explorer/testnet/tx/5d407f2fd3737b0cfad0804f7863298229c6ae7a888897ae13ab97782ee7b7d4)). Its `status` answer was identical to the real pocket it copies, `CAOZV6FIWJQ6REW6AHKRWYN7YDG34XR4ZMBHU4DN77IG3H2GK7XBQA5F`. The page and the server refuse the fake and accept the real one.
+
+## Same stolen money, two shops
+
+Recorded 2026-12-28T17:21:40.619Z. Before the press, three buyers paid each shop 500 demo dollars.
+
+| | Ordinary shop | KNOCK shop |
+|---|---|---|
+| Freeze | [cedc858c](https://stellar.expert/explorer/testnet/tx/cedc858c7f08bde94fa930c5066825ccf5251c6d533de7d4f0bc4ccec0366a8d) | [8e1a67a1](https://stellar.expert/explorer/testnet/tx/8e1a67a1b5c2684c28f3357b2fefaa89272de3ab8a1a712ef35e1ffe6a264e0e), one pocket |
+| Paying the supplier | [failed](https://stellar.expert/explorer/testnet/tx/11d1a6a7dbd4935b238f9018ca25e576a46e180f90b93d71aff1facceeabfa81) | [paid](https://stellar.expert/explorer/testnet/tx/782921a0dd11215121735d694e304f7188409b1b3a3aa120fc38727f7fc50949), [paid](https://stellar.expert/explorer/testnet/tx/c7705cf270ce78104eb8853fbaa6c4c02f988034841ae060716c0ebbc21a3613), [failed](https://stellar.expert/explorer/testnet/tx/4adcdd2aaffd13436bc08ac1cd6b057249b53f785436dfd5e8475974034e4803) |
+| Can spend | 0 of 1500 | 1000 of 1500 |
+
+The demo coin's issuer has the "revocable" setting, and we play that company.
 
 ## Browser tests
 
-`npm run test:e2e` on 2026-12-28: Chromium, one worker, no retries, Stellar testnet.
+`npm run test:e2e` on 2026-12-28: Chromium, three at a time, no retries, Stellar testnet. Each test is a new visitor.
 
 ```
-Running 8 tests using 1 worker
-✓  1 buyer-owner.spec.ts › new deal → buyer 1 pays → owner accepts → pockets → spend 10 → return the rest → proof (1.0m)
-✓  2 buyer-owner.spec.ts › owner refuses a waiting payment: the money goes back to buyer 2 and no note is written (30.8s)
-✓  3 buyer-owner.spec.ts › flagged buyer: plain Accept is refused (simulation only); Accept anyway needs a second step and writes a warned note (32.6s)
-✓  4 buyer-owner.spec.ts › a tampered deal link is refused on the buyer page and fails the proof check (14.4s)
-✓  5 buyer-owner.spec.ts › new deal form refuses a zero price without sending anything (913ms)
-✓  6 judge.spec.ts › the six steps run on testnet and show honest refusals and notes (1.5m)
-✓  7 list-and-proof.spec.ts › an old list can be confirmed from the door and spend pages, then the owner can go on (59.3s)
-✓  8 list-and-proof.spec.ts › the proof page only accepts a transaction that touched this pocket (17.1s)
-8 passed (5.5m)
+@@E2E@@
 ```
 
-1. A full deal: create, pay, accept, spend 10 of 25, return the rest, proof.
-2. The owner refuses, the money goes back, and no note is written.
-3. A flagged buyer: plain Accept is refused, and "Accept anyway" needs a second step and writes the warning into the note.
-4. An edited deal link turns off paying and fails the proof check.
-5. A zero price is refused before anything is sent.
-6. The six steps of the judge page.
-7. An old list can be confirmed from the door and spend pages. The test moves the displayed list time back two hours; the confirmation and payments are testnet transactions.
-8. The proof page accepts the create, pay-in, accept and spend transactions of a pocket, and rejects successful transactions from another pocket or from the list contract.
+The judge test asks Stellar itself whether each refused attack is a failed transaction. In the old-list test, the displayed list time is moved back two hours; the confirmation and the payments are testnet transactions. The earlier-run test makes the live answer fail on purpose.
 
-## Clean setup with new keys
+## Clean setup without Rust
 
-Run on 2026-12-28 from a new clone with no `.env`, following the README.
+Run on 2026-12-28 from a new clone, with new keys and without Rust or the Stellar CLI on the path. Installing and deploying took 296 seconds. The app started, refused its own fake pocket, and the two shops gave 0 and 1000 of 1500.
 
-- The first attempt failed: testnet dropped a transaction that offered the minimum fee, and the script did not retry it.
-- After the fix (a higher maximum fee, and a retry once a transaction has expired), a second new clone with ten new keys completed the setup. The 8 browser tests then passed against that deployment (6.1 min).
-
-That deployment was only for this check. The contract IDs in these documents are unchanged.
+An earlier version of the setup failed once, when testnet dropped a transaction that offered the minimum fee. The scripts now offer more, and rebuild a transaction once it has expired.
 
 ## Security checks
 
-- **Secrets:** the ten throwaway keys in `.env` were compared with all tracked files, the full git history and the built pages: no match.
+- **Secrets:** the twelve throwaway keys in `.env` were compared with all tracked files, the full git history and the built pages: no match.
 - **Hostile deal text:** pages build their content from text nodes and never use `innerHTML`. Links made from data must point to a page of this app or to Stellar Expert testnet.
-- **Demo signer:** the local server signs for the test accounts, and it listens on `127.0.0.1` by default. Anyone who can reach it can use those testnet accounts, so only open it to a network you trust. The contracts still enforce every rule.
+- **Test accounts:** each visitor and run has its own, and one visitor cannot act on another's pocket or run. Tested with two visitors at once.
+- **Requests:** other websites, requests over 64 KB and unknown actions are refused.
 - **Not audited.** No third party has reviewed this code.
 
 ## Not verified
 
+- The Docker image and the GitHub checks are `WRITTEN`. They have not run yet.
 - The Freighter wallet buttons are `WRITTEN`. No test has driven the real extension.
 - No physical phone or tablet has been used. Layout was checked in Chromium at phone widths.

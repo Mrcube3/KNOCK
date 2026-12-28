@@ -49,18 +49,6 @@ export function rememberDeal(pocket: string, deal: Deal, tx?: string): void {
   }
 }
 
-export function updateSavedTx(pocket: string, tx: string): void {
-  try {
-    const list = getSavedDeals();
-    const item = list.find((d) => d.pocket === pocket);
-    if (!item || item.tx) return;
-    item.tx = tx;
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    // ignore
-  }
-}
-
 export function forgetSavedDeals(): void {
   try {
     localStorage.removeItem(KEY);

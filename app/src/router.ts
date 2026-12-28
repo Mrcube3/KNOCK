@@ -53,10 +53,3 @@ export function spendLink(pocket?: string | null): string {
   return pocket ? `#/spend/${pocket}` : '#/spend';
 }
 
-export function navigate(hash: string): void {
-  if (location.hash === hash) {
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
-  } else {
-    location.hash = hash;
-  }
-}

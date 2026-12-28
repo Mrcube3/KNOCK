@@ -290,7 +290,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
     const listCard = data.look
       ? card(
           'Is this buyer on the test list right now?',
-          listSummaryCard(st, data.look, data.list, now),
+          listSummaryCard(data.look, data.list, now),
           h('p', { class: 'hint' }, 'A made-up test list run by three keepers. Two must agree to flag an address; a warning ends by itself unless two renew it.'),
         )
       : null;

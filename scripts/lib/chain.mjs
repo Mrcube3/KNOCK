@@ -8,7 +8,6 @@ import {
   Address,
   Asset,
   Contract,
-  Horizon,
   Keypair,
   Networks,
   Operation,
@@ -90,8 +89,6 @@ export const FACTORY_ERRORS = {
   3: 'AlreadyCreated',
 };
 
-export const STATE_NAMES = ['Empty', 'Waiting', 'Accepted', 'Returned'];
-
 // ----------------------------------------------------------------- env file
 
 export function readEnvFile() {
@@ -164,10 +161,6 @@ export function keypairOf(env, name) {
   return Keypair.fromSecret(secret);
 }
 
-export function publicOf(env, name) {
-  return keypairOf(env, name).publicKey();
-}
-
 export function loadDeployments() {
   if (!existsSync(DEPLOYMENTS_PATH)) return null;
   return JSON.parse(readFileSync(DEPLOYMENTS_PATH, 'utf8'));
@@ -181,10 +174,6 @@ export function saveDeployments(d) {
 
 export function getServer() {
   return new rpc.Server(RPC_URL, { allowHttp: false, timeout: 30000 });
-}
-
-export function getHorizon() {
-  return new Horizon.Server(HORIZON_URL);
 }
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -887,6 +876,3 @@ export function contractLink(id) {
   return `${EXPLORER}/contract/${id}`;
 }
 
-export function accountLink(id) {
-  return `${EXPLORER}/account/${id}`;
-}

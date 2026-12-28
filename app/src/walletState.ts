@@ -2,7 +2,7 @@
 // panel (connect, balances, test XLM, test dollar trustline and mint).
 import type { Config } from './api';
 import { getBalance } from './api';
-import { connectFreighter, forgetFreighterAddress, fundWithXlm, getTestDollars, rememberedFreighterAddress } from './wallet';
+import { connectFreighter, freighterFound, forgetFreighterAddress, fundWithXlm, getTestDollars, rememberedFreighterAddress } from './wallet';
 import { callout, fmtDollars, h, setBusy } from './ui';
 
 let current: string | null = rememberedFreighterAddress() || null;
@@ -29,6 +29,24 @@ function setCurrent(addr: string | null): void {
 export function onWalletChange(fn: (addr: string | null) => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
+}
+
+/** Says so before anyone tries, when this browser cannot run Freighter. */
+function missingFreighter(): HTMLElement {
+  const box = h('div', { 'data-testid': 'freighter-missing' });
+  if (!current) {
+    void freighterFound().then((found) => {
+      if (found) return;
+      box.replaceChildren(
+        callout(
+          'amber',
+          'Freighter was not found in this browser',
+          h('p', null, 'Using your own wallet needs a computer browser with the Freighter extension. On a phone, use a test account, or open this link on a computer.'),
+        ),
+      );
+    });
+  }
+  return box;
 }
 
 /**
@@ -79,7 +97,7 @@ export function walletBar(): HTMLElement {
     }
   }
   paint();
-  return h('div', null, wrap, msg);
+  return h('div', null, wrap, msg, missingFreighter());
 }
 
 /**
@@ -196,7 +214,7 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
       });
       top.append(btn);
     }
-    wrap.append(top, msg, h('div', { class: 'wallet-balances' }));
+    wrap.append(top, msg, missingFreighter(), h('div', { class: 'wallet-balances' }));
     void paintBalances();
   }
 

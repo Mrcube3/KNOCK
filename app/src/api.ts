@@ -310,23 +310,6 @@ export const judgeCall = (path: string, body: Record<string, unknown> = {}): Pro
 
 const STORE_PREFIX = 'knock.v1.';
 
-export function loadLocal<T>(key: string): T | null {
-  try {
-    const raw = localStorage.getItem(STORE_PREFIX + key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveLocal(key: string, value: unknown): void {
-  try {
-    localStorage.setItem(STORE_PREFIX + key, JSON.stringify(value));
-  } catch {
-    // Storage may be full or blocked; pages still read chain state.
-  }
-}
-
 export function loadSession<T>(key: string): T | null {
   try {
     const raw = sessionStorage.getItem(STORE_PREFIX + key);

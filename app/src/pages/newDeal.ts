@@ -8,7 +8,6 @@ import { payLink, doorLink, proofLink, type Route } from '../router';
 import { rememberDeal } from '../saved';
 import {
   addrAnchor,
-  callout,
   card,
   detailsBox,
   errorText,

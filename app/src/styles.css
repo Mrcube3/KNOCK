@@ -1817,3 +1817,16 @@ input[type='radio'] {
     break-inside: avoid;
   }
 }
+
+/* Five menu items on a phone: three, then two. */
+@media (max-width: 640px) {
+  .nav {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .nav > * {
+    grid-column: span 2;
+  }
+  .nav > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}

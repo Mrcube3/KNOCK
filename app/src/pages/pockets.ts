@@ -31,7 +31,7 @@ function listChip(look: { flagged: boolean; reason: number } | null, list: { ver
   return badge('green', 'buyer not on this list at this time');
 }
 
-function pocketCard(item: PocketListItem, cfg: Config, list: { version: number; confirmed: number }, now: number): HTMLElement {
+function pocketCard(item: PocketListItem, list: { version: number; confirmed: number }, now: number): HTMLElement {
   const st = item.status;
   const saved = findSavedDeal(item.pocket);
   const frag = saved?.fragment || null;
@@ -367,7 +367,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
       body = [
         head,
         ...(data.items.length
-          ? data.items.map((item) => pocketCard(item, cfg, list, data!.now))
+          ? data.items.map((item) => pocketCard(item, list, data!.now))
           : [card(null, h('p', { class: 'hint' }, 'Nothing on this page.'))]),
       ];
     }

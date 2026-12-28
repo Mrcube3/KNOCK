@@ -301,7 +301,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
       ? card(
           'The list check for this buyer',
           data.look
-            ? listSummaryCard(st, data.look, data.list, now)
+            ? listSummaryCard(data.look, data.list, now)
             : callout('amber', 'List data is not usable', h('p', null, 'The list answer could not be read, so a plain accept is refused.')),
           h('p', { class: 'hint' }, 'A made-up test list run by three keepers. Two must agree to flag or unflag; a warning ends by itself unless two renew it. Keepers cannot move money, open pockets or change notes.'),
         )

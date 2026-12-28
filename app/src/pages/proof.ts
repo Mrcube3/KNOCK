@@ -352,7 +352,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
   const listCard = data.look
     ? card(
         'What the test list says now',
-        listSummaryCard(st, data.look, data.list, now),
+        listSummaryCard(data.look, data.list, now),
         h('p', { class: 'hint' }, 'The list as it stands now — not part of the note. A later flag or unflag never rewrites the note; it keeps the warning fields written when the owner accepted.'),
       )
     : null;

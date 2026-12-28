@@ -1,8 +1,17 @@
 // Wallet connection (Freighter, testnet) and clearly-labelled throwaway test
 // account actions signed by the KNOCK server.
-import { requestAccess, signTransaction } from '@stellar/freighter-api';
+import { getNetworkDetails, isConnected, requestAccess, signTransaction } from '@stellar/freighter-api';
 import type { ActionResult, Config } from './api';
 import { apiPost, prepareTx, submitTx, loadSession, saveSession } from './api';
+
+/** Is Freighter available in this browser at all? Most phone browsers cannot run it. */
+export async function freighterFound(): Promise<boolean> {
+  try {
+    return Boolean((await isConnected()).isConnected);
+  } catch {
+    return false;
+  }
+}
 
 export async function connectFreighter(): Promise<string> {
   const res: any = await requestAccess();
@@ -21,6 +30,10 @@ export function forgetFreighterAddress(): void {
 }
 
 export async function signWithFreighter(xdr: string, address: string, networkPassphrase: string): Promise<string> {
+  const network = await getNetworkDetails();
+  if (network.networkPassphrase && network.networkPassphrase !== networkPassphrase) {
+    throw new Error('Freighter is on another network. Switch it to Testnet, then try again. Nothing was sent.');
+  }
   const res: any = await signTransaction(xdr, { address, networkPassphrase });
   if (res && res.error) throw new Error(res.error.message || 'Freighter refused to sign');
   if (!res || !res.signedTxXdr) throw new Error('Freighter returned no signed transaction');

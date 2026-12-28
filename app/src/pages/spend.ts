@@ -334,7 +334,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       warnings.push(callout('red', 'Taken back by the coin’s issuer', h('p', null, `${fmtAmount(st.taken_back)} was taken back by the coin’s issuer. Spending uses the actual balance (${fmtAmount(st.real)}); the note stays unchanged.`)));
     }
     if (known && st.note) {
-      warnings.push(card('The list check for this buyer', listSummaryCard(st, selectedRead.look, selectedRead.list, now)));
+      warnings.push(card('The list check for this buyer', listSummaryCard(selectedRead.look, selectedRead.list, now)));
       if (flagged && fresh) {
         warnings.push(callout('red', 'Spending from this pocket is refused while the buyer is on the test list', h('p', null, 'Other pockets with other buyers still work. You can return what is left to the buyer from the At the door page — that works even while flagged. The note stays unchanged.')));
       }

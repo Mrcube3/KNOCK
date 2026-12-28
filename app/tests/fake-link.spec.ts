@@ -52,4 +52,6 @@ test('the real pocket it was copied from passes, and the buyer sees who they pay
   await expect(page.getByText('This is a real KNOCK pocket. Its code cannot be changed.')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('seller')).toHaveText(/^G[A-Z2-7]{55}$/);
   await expect(page.getByTestId('pay-buyer1')).toBeEnabled();
+  // This browser has no Freighter, and the page says so before the buyer tries.
+  await expect(page.getByText('Freighter was not found in this browser')).toBeVisible();
 });

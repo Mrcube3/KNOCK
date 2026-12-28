@@ -241,10 +241,6 @@ export function statusLine(): { el: HTMLElement; set: (text: string, kind?: Badg
   };
 }
 
-export function spinnerButton(text: string, classNames = 'btn btn-primary'): HTMLButtonElement {
-  return h('button', { type: 'button', class: classNames }, text);
-}
-
 /** Shown when a pocket could not be read, or is not a pocket at all. */
 export function pocketProblem(message: string): HTMLElement {
   const fake = message.includes('Do not pay') || message.includes('could not check');
@@ -389,7 +385,7 @@ export function fullUrl(hashPath: string): string {
   return `${location.origin}${location.pathname}${hashPath}`;
 }
 
-export function listSummaryCard(status: PocketStatus, look: Look | null, list: { version: number; confirmed: number }, now: number): HTMLElement {
+export function listSummaryCard(look: Look | null, list: { version: number; confirmed: number }, now: number): HTMLElement {
   const adv = listAdvice(look, list, now);
   return h(
     'div',

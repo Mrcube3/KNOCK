@@ -50,7 +50,7 @@ git clone https://github.com/Mrcube3/KNOCK.git && cd KNOCK
 npm install && npm run demo
 ```
 
-@@TIME@@ Then open **http://127.0.0.1:8787**.
+This took about 5 minutes on a clean copy, mostly waiting for testnet. Then open **http://127.0.0.1:8787**.
 
 The command creates throwaway testnet keys in a git-ignored `.env`, funds them with free test XLM, puts the built contracts from [`contracts/wasm`](contracts/wasm) on testnet, and starts the pages. If it stops early, or testnet was reset, run it again. To start the pages again later, use `npm start`.
 

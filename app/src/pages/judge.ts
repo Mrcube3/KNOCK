@@ -124,7 +124,7 @@ function pocketLookBadge(snap: JudgeSnapshot, who: string | null): HTMLElement {
   return badge('green', 'buyer not on this list at this time');
 }
 
-function pocketSummary(snap: JudgeSnapshot, key: 'A' | 'B' | 'C', cfg: Config): HTMLElement {
+function pocketSummary(snap: JudgeSnapshot, key: 'A' | 'B' | 'C'): HTMLElement {
   const st = snap.statuses[key];
   const deal = snap.deals[key];
   const pocket = snap.pockets[key];
@@ -454,7 +454,7 @@ export async function renderJudge(root: HTMLElement, _route: Route, cfg: Config)
     const pocketCards = hasSnap
       ? [
           card('What happened to each pocket', h('p', { class: 'hint' }, 'Three pockets, three separate contract addresses. A later flag stops only the pocket whose buyer is flagged — the others keep working.')),
-          h('div', { class: 'pocket-grid' }, (['A', 'B', 'C'] as const).map((k) => pocketSummary(snap!, k, cfg))),
+          h('div', { class: 'pocket-grid' }, (['A', 'B', 'C'] as const).map((k) => pocketSummary(snap!, k))),
         ]
       : [];
 
