@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "deploy": "node scripts/deploy.mjs",
     "build": "tsc --noEmit -p app && vite build app",
@@ -20,5 +22,9 @@
     "@playwright/test": "1.66.1",
     "typescript": "7.1.2",
     "vite": "8.4.6"
+  },
+  "overrides": {
+    "axios": "1.23.0",
+    "semver": "7.8.6"
   }
 }

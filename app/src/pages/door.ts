@@ -27,6 +27,7 @@ import {
 } from '../ui';
 import { connectedWallet, onWalletChange, testAccountNote, walletBar } from '../walletState';
 import { walletAction } from '../wallet';
+import { refreshListButton } from '../keeper';
 
 const POCKET_RE = /^C[A-Z2-7]{55}$/;
 
@@ -333,7 +334,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
             h('p', null, `${fmtAmount(st.price)} from `, h('code', { class: 'wrap' }, st.buyer || '—'), ' is waiting. You can accept, refuse (send it back to the buyer), or take no action — the buyer can take it back until you accept.'),
           ),
           !fresh
-            ? callout('amber', 'List is old', h('p', null, 'The list was last confirmed more than an hour ago (or has no usable version). Accept is refused with “list is old” until a keeper confirms the list is fresh. Refusing still works.'))
+            ? callout('amber', 'List is old', h('p', null, 'The list was last confirmed more than an hour ago (or has no usable version). Accept is refused with “list is old” until a keeper confirms the list is fresh. Refusing still works.'), refreshListButton(load))
             : null,
           st.expired
             ? callout('amber', 'Past the last day', h('p', null, 'The last day has passed. An unpaid pocket closes: accepting is refused and the buyer can take the money back. Refusing returns it now.'))
@@ -455,7 +456,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
               )
             : null,
           known && !fresh
-            ? callout('amber', 'List is old — spending is refused', h('p', null, 'Spending is refused until a keeper confirms the list is fresh. Returning what is left to the buyer still works.'))
+            ? callout('amber', 'List is old — spending is refused', h('p', null, 'Spending is refused until a keeper confirms the list is fresh. Returning what is left to the buyer still works.'), refreshListButton(load))
             : null,
           unknownNote,
           BigInt(st.unknown) > 0n && st.note.from.kind === 'known'
@@ -581,7 +582,8 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
 
     // ------------------------------------------------------------- assemble
     const topResult = last ? resultView(last.result, cfg, last.okText) : null;
-    const proofTx = saved?.tx || last?.result.txHash || last?.result.hash || null;
+    // Prefer the transaction that just went through, then the one that created the pocket.
+    const proofTx = (last?.result.ok && (last.result.txHash || last.result.hash)) || saved?.tx || null;
     const linksRow = h(
       'div',
       { class: 'row gap wrap' },

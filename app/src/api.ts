@@ -135,6 +135,8 @@ export interface TxCheck {
   createdAt?: string;
   sourceAccount?: string;
   operationCount?: number;
+  /** What the transaction did to the pocket asked about, or null if it did not touch it. */
+  pocketAction?: string | null;
 }
 
 export interface JudgeAccount {
@@ -237,7 +239,11 @@ export const getPockets = (owner: string, page = 0, pageSize = 20): Promise<Pock
 export const getBalance = (address: string): Promise<Balance> =>
   apiGet<Balance>(`/api/balance?address=${encodeURIComponent(address)}`);
 
-export const getTx = (hash: string): Promise<TxCheck> => apiGet<TxCheck>(`/api/tx/${encodeURIComponent(hash)}`);
+export const getTx = (hash: string, pocket: string): Promise<TxCheck> =>
+  apiGet<TxCheck>(`/api/tx/${encodeURIComponent(hash)}?pocket=${encodeURIComponent(pocket)}`);
+
+/** Test keeper 1 confirms the made-up test list is fresh (signed by the local server). */
+export const confirmTestList = (): Promise<ActionResult> => apiPost<ActionResult>('/api/test/keeper-confirm', {});
 
 export interface Prepared {
   ok: boolean;

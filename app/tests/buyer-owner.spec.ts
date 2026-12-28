@@ -93,14 +93,14 @@ test.describe('Buyer and owner finish a deal using only the pages (Stellar testn
     await expect(page.locator('.note-card')).toContainText(cfg.testAccounts.buyer1.publicKey);
     await expect(page.getByText('This does not stop a freeze and is not legal advice.').first()).toBeVisible();
     await expect(
-      page.locator('.callout-title').filter({ hasText: 'Transaction found and it succeeded' }),
+      page.locator('.callout-title').filter({ hasText: 'This transaction belongs to this pocket and it succeeded' }),
     ).toBeVisible({ timeout: 45_000 });
 
     await page.getByTestId('tx-check-input').fill(acceptTx);
     await page.getByTestId('tx-check-button').click();
     await expect(page.locator('.kv code').filter({ hasText: acceptTx }).first()).toBeVisible({ timeout: 45_000 });
     await expect(
-      page.locator('.callout-title').filter({ hasText: 'Transaction found and it succeeded' }),
+      page.locator('.callout-title').filter({ hasText: 'This transaction belongs to this pocket and it succeeded' }),
     ).toBeVisible();
   });
 

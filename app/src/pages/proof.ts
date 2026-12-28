@@ -28,6 +28,19 @@ import {
 const POCKET_RE = /^C[A-Z2-7]{55}$/;
 const HEX64_RE = /^[0-9a-fA-F]{64}$/;
 
+const ACTION_TEXT: Record<string, string> = {
+  create: 'the owner created this pocket',
+  knock: 'the buyer paid into this pocket',
+  open: 'the owner accepted the payment and the note was written',
+  back: 'the waiting money went back to the buyer',
+  pay: 'the owner spent from this pocket',
+  return_to_sender: 'the owner returned what was left to the buyer',
+  accept_unknown: 'the owner accepted money from an unknown sender',
+  push: 'test dollars were pushed straight to this address',
+};
+/** The calls that write the note, so their time must equal the note's time. */
+const NOTE_ACTIONS = ['open', 'accept_unknown'];
+
 function yesNo(ok: boolean, yes = 'MATCH', no = 'DOES NOT MATCH'): HTMLElement {
   return badge(ok ? 'green' : 'red', ok ? yes : no);
 }
@@ -77,7 +90,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
       txErr = 'The transaction hash in this link is not 64 hex characters.';
     } else {
       try {
-        txCheck = await getTx(txParam);
+        txCheck = await getTx(txParam, pocket);
       } catch (e) {
         txErr = errorText(e);
       }
@@ -290,13 +303,28 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     ];
   } else if (txCheck && txCheck.found) {
     const ok = Boolean(txCheck.successful);
+    const action = txCheck.pocketAction || null;
+    const wroteNote = ok && action !== null && NOTE_ACTIONS.includes(action) && st.note !== null;
+    const noteTimeOk = wroteNote && Date.parse(txCheck.createdAt || '') / 1000 === st.note?.accepted;
+    const good = ok && action !== null && (!wroteNote || noteTimeOk);
+    const title = !ok
+      ? 'Transaction found, and it FAILED'
+      : !action
+        ? 'This transaction is NOT for this pocket'
+        : good
+          ? 'This transaction belongs to this pocket and it succeeded'
+          : 'The transaction time does NOT match the note';
     txBody = [
       callout(
-        ok ? 'green' : 'red',
-        ok ? 'Transaction found and it succeeded' : 'Transaction found, and it FAILED',
-        h('p', null, 'Checked with Stellar Horizon just now:'),
+        good ? 'green' : 'red',
+        title,
+        h('p', null, !action
+          ? 'It exists on Stellar testnet, but it did not create, pay into or change this pocket. It proves nothing about this deal.'
+          : `What it did: ${ACTION_TEXT[action] || action}.`),
       ),
       kv([
+        ['Belongs to this pocket', yesNo(action !== null, 'YES', 'NO')],
+        ...(wroteNote ? [['Transaction time equals the note time', yesNo(noteTimeOk, 'MATCH', 'NO MATCH')] as [string, HTMLElement]] : []),
         ['Transaction hash', h('code', { class: 'wrap' }, txCheck.hash)],
         ['Successful', badge(ok ? 'green' : 'red', ok ? 'YES' : 'NO')],
         ['Ledger', txCheck.ledger ? String(txCheck.ledger) : '—'],
@@ -305,13 +333,13 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
         ['Operations', txCheck.operationCount !== undefined ? String(txCheck.operationCount) : '—'],
         ['Explorer', h('a', { href: txCheck.link, target: '_blank', rel: 'noopener noreferrer', class: 'tx-link' }, txCheck.link)],
       ]),
-      h('p', { class: 'hint' }, 'This confirms the transaction exists and succeeded. To tie it to this pocket, compare its time and details with the note and the owner’s links — a hash alone does not prove which pocket it touched.'),
+      h('p', { class: 'hint' }, 'Read from Stellar Horizon just now. The contract calls inside the transaction are compared with this pocket’s address.'),
     ];
   }
 
   const txCard = card(
     'Check 3 — the transaction',
-    h('p', null, 'A transaction link opens Stellar Expert. This page also asks Stellar Horizon whether the transaction exists and succeeded.'),
+    h('p', null, 'A transaction link opens Stellar Expert. This page also asks Stellar Horizon whether the transaction exists, succeeded and touched this pocket.'),
     ...txBody,
     txForm,
     txFormError,
@@ -357,7 +385,7 @@ export async function renderProof(root: HTMLElement, route: Route, cfg: Config):
     callout(
       'blue',
       'What this proof shows — and what stays private',
-      h('p', null, 'Shows: the note written by the pocket contract and its Stellar dates; that the deal text in this link hashes to the fingerprint fixed in the pocket; and whether a transaction exists and succeeded.'),
+      h('p', null, 'Shows: the note written by the pocket contract and its Stellar dates; that the deal text in this link hashes to the fingerprint fixed in the pocket; and whether a transaction exists, succeeded and belongs to this pocket.'),
       h('p', null, 'Public on-chain: pocket address, owner, buyer (if paid), amounts and times. Off-chain: the deal text and secret — they exist only in links the owner chooses to share, after #. This page never sends them to the server.'),
       h('p', null, 'Share a proof link only as far as you choose: the deal part after # reveals the deal text and secret; the tx part adds a transaction to check.'),
     ),

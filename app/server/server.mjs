@@ -95,6 +95,15 @@ function ok(r, what) {
 async function readStatus(pocket) {
   return C.decodeStatus(await C.readContract(server, PUB.DEPLOYER_SECRET, pocket, 'status', []));
 }
+/** The address the factory gives this owner and salt. */
+async function predictPocket(owner, saltHex) {
+  return String(
+    await C.readContract(server, PUB.DEPLOYER_SECRET, FACTORY, 'address_for', [
+      C.argAddress(owner),
+      C.argBytes32(saltHex),
+    ]),
+  );
+}
 async function readLook(who) {
   return C.decodeLook(await C.readContract(server, PUB.DEPLOYER_SECRET, LIST, 'look', [C.argAddress(who)]));
 }
@@ -167,12 +176,7 @@ async function prepareWalletTx(body) {
       C.argBytes32(salt),
     ];
     kind = 'factory';
-    extra.pocket = String(
-      await C.readContract(server, PUB.DEPLOYER_SECRET, FACTORY, 'address_for', [
-        C.argAddress(from),
-        C.argBytes32(salt),
-      ]),
-    );
+    extra.pocket = await predictPocket(from, salt);
   } else if (action === 'knock') {
     const pocket = needContract(body.pocket, 'pocket');
     contractId = pocket;
@@ -301,12 +305,7 @@ async function testCreate(body) {
   const lastDay = needLastDay(body.lastDay);
   const salt = body.salt ? needHex32(body.salt, 'salt') : C.randomSaltHex();
   const owner = PUB[OWNER_KEY];
-  const predicted = String(
-    await C.readContract(server, PUB.DEPLOYER_SECRET, FACTORY, 'address_for', [
-      C.argAddress(owner),
-      C.argBytes32(salt),
-    ]),
-  );
+  const predicted = await predictPocket(owner, salt);
   const r = ok(
     await C.invokeAs(
       server,
@@ -385,12 +384,7 @@ async function judgeCreatePocket(run, ownerKp, label, price, what) {
   const lastDay = nowSec() + 7 * DAY;
   const deal = newDeal(what, price, COIN, lastDay);
   const saltHex = C.randomSaltHex();
-  const predicted = String(
-    await C.readContract(server, PUB.DEPLOYER_SECRET, FACTORY, 'address_for', [
-      C.argAddress(owner),
-      C.argBytes32(saltHex),
-    ]),
-  );
+  const predicted = await predictPocket(owner, saltHex);
   const r = ok(
     await C.invokeAs(
       server,
@@ -958,7 +952,17 @@ async function handleApi(req, res, url) {
     if (r.status === 404) return sendJson(res, 200, { found: false, hash, link: C.txLink(hash) });
     if (!r.ok) throw new HttpError(502, `Horizon answered HTTP ${r.status}`);
     const tx = await r.json();
+    const pocket = url.searchParams.get('pocket');
+    const pocketAction = pocket
+      ? await C.pocketActionIn(C.contractCallsIn(tx.envelope_xdr), {
+          pocket: needContract(pocket, 'pocket'),
+          factory: FACTORY,
+          coin: COIN,
+          addressFor: predictPocket,
+        })
+      : null;
     return sendJson(res, 200, {
+      pocketAction,
       found: true,
       hash,
       successful: Boolean(tx.successful),
@@ -1037,8 +1041,9 @@ async function handleApi(req, res, url) {
   if (path === '/api/test/create') return sendJson(res, 200, await testCreate(body));
   if (path === '/api/test/action') return sendJson(res, 200, await testAction(body));
 
-  // Test-harness helpers: keep the made-up test list in a known state for
-  // Playwright. Only our own throwaway test accounts can be flagged/unflagged.
+  // Test list helpers. The pages offer keeper-confirm when the list is old;
+  // flag/unflag put the list in a known state for Playwright, and only accept
+  // our own throwaway test accounts.
   if (path === '/api/test/keeper-confirm') {
     const r = await keeperConfirm();
     return sendJson(res, 200, { ok: true, txHash: r.hash, link: C.txLink(r.hash) });

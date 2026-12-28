@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 // Rebuild everything, deploy all three contracts + our test dollar to Stellar
-// TESTNET, run the Gate 3 flows for real and write deployments/testnet.json.
+// TESTNET, run the example payment flows and write deployments/testnet.json.
 // Testnet only. Keys are throwaway keys kept in .env (git-ignored).
-//
-// After the owner's first clear yes (rule 14), redeploys with the same
-// throwaway keys are allowed.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';

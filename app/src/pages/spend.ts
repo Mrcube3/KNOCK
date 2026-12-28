@@ -25,6 +25,7 @@ import {
 } from '../ui';
 import { connectedWallet, onWalletChange, testAccountNote, walletBar } from '../walletState';
 import { walletAction } from '../wallet';
+import { refreshListButton } from '../keeper';
 
 const POCKET_RE = /^C[A-Z2-7]{55}$/;
 const ADDRESS_RE = /^[GC][A-Z2-7]{55}$/;
@@ -340,7 +341,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
         warnings.push(callout('red', 'Spending from this pocket is refused while the buyer is on the test list', h('p', null, 'Other pockets with other buyers still work. You can return what is left to the buyer from the At the door page — that works even while flagged. The note stays unchanged.')));
       }
       if (!fresh) {
-        warnings.push(callout('amber', 'The list is old — spending is refused', h('p', null, 'No spending for a known buyer until a keeper confirms the list is fresh. Returning what is left to the buyer still works.')));
+        warnings.push(callout('amber', 'The list is old — spending is refused', h('p', null, 'No spending for a known buyer until a keeper confirms the list is fresh. Returning what is left to the buyer still works.'), refreshListButton(load)));
       }
     } else if (st.note && st.note.from.kind === 'unknown') {
       warnings.push(callout('blue', 'Sender unknown', h('p', null, 'This money was accepted as “sender unknown”. There is no buyer address to check against the list, so spending is allowed without a list check. There is nobody to return it to.')));

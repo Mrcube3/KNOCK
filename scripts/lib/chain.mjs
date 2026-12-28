@@ -558,6 +558,41 @@ export async function deploySac(server, issuerKp, asset) {
   return { contractId: expected, hash: sent.hash };
 }
 
+// ------------------------------------------------- which pocket did a tx touch
+
+/** The contract calls a transaction makes directly: [{ contract, fn, args }]. */
+export function contractCallsIn(envelopeXdr) {
+  const parsed = TransactionBuilder.fromXDR(envelopeXdr, NETWORK_PASSPHRASE);
+  const tx = parsed.innerTransaction ?? parsed; // unwrap a fee bump
+  return tx.operations
+    .filter((op) => op.type === 'invokeHostFunction' && op.func.type === 'hostFunctionTypeInvokeContract')
+    .map((op) => {
+      const call = op.func.invokeContract;
+      return {
+        contract: Address.fromScAddress(call.contractAddress).toString(),
+        fn: String(call.functionName),
+        args: call.args.map((a) => scValToNative(a)),
+      };
+    });
+}
+
+/**
+ * What a transaction did to one pocket, or null if it did not touch it:
+ * a call on the pocket itself, the factory call that created it, or test
+ * dollars pushed straight to its address. `addressFor(owner, saltHex)` asks
+ * the factory which address a create call produces.
+ */
+export async function pocketActionIn(calls, { pocket, factory, coin, addressFor }) {
+  for (const { contract, fn, args } of calls) {
+    if (contract === pocket) return fn;
+    if (contract === coin && fn === 'transfer' && String(args[1]) === pocket) return 'push';
+    if (contract === factory && fn === 'create' && (await addressFor(String(args[0]), hexOf(args[5]))) === pocket) {
+      return 'create';
+    }
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------ decoding
 
 /** Turn contracttype values decoded by scValToNative into plain page data. */
