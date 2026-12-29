@@ -28,6 +28,19 @@ test('one press on a phone-sized screen gives two real results, twice in a row',
   await expect(page.getByText('This transaction belongs to this pocket and it succeeded')).toBeVisible();
 });
 
+test('a second press clears the old result at once, even if the server is slow', async ({ page }) => {
+  await page.route('**/api/shops/press', async (route) => {
+    await new Promise((r) => setTimeout(r, 3000));
+    await route.fulfill({ status: 503, json: { error: { message: 'Stellar did not answer.' } } });
+  });
+  await page.goto('/');
+  await page.getByTestId('send-stolen').click();
+  await expect(page.getByText(/^Recorded earlier, on /)).toBeVisible();
+  await page.getByTestId('send-stolen').click();
+  await expect(page.getByTestId('shop-ordinary')).toContainText('? of 1500', { timeout: 1500 });
+  await expect(page.getByTestId('send-stolen')).toBeDisabled();
+});
+
 test('without a live answer, an earlier run is shown and labelled', async ({ page }) => {
   await page.route('**/api/shops/press', (route) => route.fulfill({ status: 503, json: { error: { message: 'Stellar did not answer.' } } }));
   await page.goto('/');

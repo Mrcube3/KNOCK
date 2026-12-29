@@ -1656,6 +1656,15 @@ input[type='radio'] {
   .pocket-grid {
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   }
+  /* Three narrow cards side by side: the label goes above its value, so a
+     long address has the full width of the card. */
+  .pocket-grid .kv {
+    grid-template-columns: 1fr;
+    gap: 0.05rem;
+  }
+  .pocket-grid .kv dt {
+    margin-top: 0.45rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

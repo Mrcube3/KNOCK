@@ -105,6 +105,7 @@ export async function renderHome(root: HTMLElement, _route: Route, cfg: Config):
   let run: ShopsRun | null = null;
   let recorded: ShopsRun | null = null;
   let err: string | null = null;
+  let starting = false;
   let left = false;
   window.addEventListener('hashchange', () => (left = true), { once: true });
 
@@ -133,8 +134,12 @@ export async function renderHome(root: HTMLElement, _route: Route, cfg: Config):
   }
 
   async function press(): Promise<void> {
+    // Clear the last result at once, so a slow answer never looks like a new one.
     err = null;
     recorded = null;
+    run = null;
+    starting = true;
+    paint();
     try {
       run = await shopsPress();
       remember(run.id);
@@ -142,6 +147,7 @@ export async function renderHome(root: HTMLElement, _route: Route, cfg: Config):
       run = null;
       await useRecorded(errorText(e));
     }
+    starting = false;
     await follow();
   }
 
@@ -163,7 +169,7 @@ export async function renderHome(root: HTMLElement, _route: Route, cfg: Config):
       { type: 'button', class: 'btn btn-primary btn-big btn-hero', 'data-testid': 'send-stolen', onclick: () => void press() },
       shown && !recorded ? 'Send stolen money to two new shops' : 'Send stolen money to both',
     );
-    if (working()) setBusy(button, true, 'Working…');
+    if (starting || working()) setBusy(button, true, 'Working…');
     mount(
       root,
       h(
