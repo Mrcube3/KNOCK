@@ -24,12 +24,12 @@ It is for people who sell to strangers, freelancers and small shops paid in digi
 
 ### Example
 
-Tunde sells $500 of crypto to a stranger who pays in digital dollars. This is a made-up example.
+John sells $500 of crypto to a stranger who pays in digital dollars. This is a made-up example.
 
 1. He sends a KNOCK link with the price and what he is selling.
 2. The buyer pays. The $500 waits at the door.
-3. Tunde sees that the buyer is not on the list, and accepts. The $500 is now his, in its own pocket.
-4. A week later, the buyer is called a thief. Only that pocket stops. Tunde's other money still works.
+3. John sees that the buyer is not on the list, and accepts. The $500 is now his, in its own pocket.
+4. A week later, the buyer is called a thief. Only that pocket stops. John's other money still works.
 5. He opens the note for that one payment. It shows that the buyer was not on the list when he accepted, and his proof link shows what he sold.
 
 ## Why Stellar, why now
