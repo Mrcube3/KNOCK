@@ -1,4 +1,4 @@
-# KNOCK, for people and tools working on the code
+# Working on KNOCK
 
 A payment waits in its own small Stellar contract (a pocket) until the seller accepts it. Testnet only.
 

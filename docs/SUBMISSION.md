@@ -85,10 +85,6 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 - **Icewrit** helps validators prepare and check a freeze.
 - **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each accepted payment gets a dated note and its own address.
 
-## How AI was used
-
-AI coding assistants helped write, test and review the code and the documents. The idea, the rules and the decisions are the owner's. KNOCK itself has no AI in it.
-
 ## Team
 
 @maris

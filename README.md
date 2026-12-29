@@ -213,10 +213,6 @@ Results are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 - **Icewrit** ([kasbsquall/icewrit](https://github.com/kasbsquall/icewrit)) is a freeze desk for Stellar CAP-77: it rebuilds the exact frozen-ledger-key entry validators voted on from theft transactions and shows the trace for each account. It helps validators decide and verify a freeze; KNOCK is the receiving side where unaccepted money sits alone until the owner says yes.
 - **Merkle Science** ([merklescience/stellar-security-sdk](https://github.com/merklescience/stellar-security-sdk)) gives Stellar wallets and apps risk scores from its own data, for recipients, transactions and incoming deposits. It has real risk data, which KNOCK does not. KNOCK adds what happens around the check: money waits until the owner decides, and each accepted payment gets a dated note and its own address.
 
-## How AI was used
-
-AI coding assistants helped write, test and review the code and the documents. The idea, the rules and the decisions are the owner's. KNOCK itself has no AI in it.
-
 ## Licence
 
 [MIT](LICENSE). Fonts: Inter and Instrument Sans, SIL Open Font License 1.1 (`app/public/fonts/`).
