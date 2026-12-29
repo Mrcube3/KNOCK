@@ -9,7 +9,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
 WORKDIR /knock
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 TRUST_PROXY=1
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8787 ADDRESS_HEADER=X-Forwarded-For
 COPY --from=build /knock/node_modules node_modules
 COPY --from=build /knock/app/dist app/dist
 COPY package.json ./

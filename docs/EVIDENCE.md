@@ -128,7 +128,7 @@ Test XLM came from Friendbot and has no real value. Storage rent is part of the 
 
 ## Real-pocket check
 
-`npm run test:logic`: 17 checks passed, then 11 of 11 pocket-check tests. Also run with Node 22.24.0.
+`npm run test:logic`: 17 checks passed, then 11 of 11 pocket-check tests (also run with Node 22.24.0) and 5 of 5 visitor-address tests.
 
 - The server and browser checks accept KNOCK's code, and refuse other code, a coin, shared code (Protocol 28), an empty address, another list and another coin. If Stellar does not answer, they refuse.
 - The 17 checks cover hashing, deal links, tampered links, and that a payment is never sent twice: a lost connection is followed up, and only an expired transaction is replaced.
@@ -197,6 +197,7 @@ The same day, a new clone of `main` was set up without Rust and with new keys in
 - **Secrets:** the twelve throwaway keys in `.env` were compared with all tracked files, the full git history and the built pages: no match.
 - **Hostile deal text:** pages build their content from text nodes and never use `innerHTML`. Links made from data must point to a page of this app or to Stellar Expert testnet.
 - **Test accounts:** each visitor and run has its own, and one visitor cannot act on another's pocket or run. Tested with two visitors at once.
+- **Visitor limits:** on a running server, two addresses had separate limits, and a visitor adding a made-up address header stayed blocked. Not yet tried behind a real host's proxy.
 - **Requests:** other websites, requests over 64 KB and unknown actions are refused.
 - **Not audited.** No third party has reviewed this code.
 

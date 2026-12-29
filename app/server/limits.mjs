@@ -1,6 +1,7 @@
 // Who is asking, and how much they may ask for. Everything here is in memory:
 // one server process, no database.
 import { randomBytes } from 'node:crypto';
+import { visitorAddress } from './address.mjs';
 import { HttpError } from './context.mjs';
 
 const COOKIE = 'knock_visitor';
@@ -8,8 +9,8 @@ const HOUR = 3_600_000;
 const MINUTE = 60_000;
 // Raise every limit for local testing. Leave it unset on a public server.
 const SCALE = Number(process.env.LIMIT_SCALE || 1);
-// Set to 1 only behind a proxy that adds the visitor's address itself.
-const BEHIND_PROXY = process.env.TRUST_PROXY === '1';
+// Behind a host's proxy: the header in which that proxy names the visitor.
+const ADDRESS_HEADER = process.env.ADDRESS_HEADER || '';
 
 /** [most per visitor address, most for everyone, time window, what to tell people] */
 const RULES = {
@@ -49,14 +50,19 @@ setInterval(() => {
   for (const [key, c] of counts) if (Date.now() >= c.until) counts.delete(key);
 }, MINUTE).unref();
 
+let warned = false;
+
 /** The visitor behind a request. A new one gets a random cookie that scripts on the page cannot read. */
 export function visitorOf(req, res) {
   const cookie = (req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([0-9a-f]{32})(?:;|$)`));
-  const forwarded = BEHIND_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '';
-  const address = forwarded || req.socket.remoteAddress || 'unknown';
+  const address = visitorAddress(req.headers, req.socket.remoteAddress, ADDRESS_HEADER);
+  if (ADDRESS_HEADER && !req.headers[ADDRESS_HEADER.toLowerCase()] && !warned && req.url !== '/api/health') {
+    warned = true;
+    console.error(`No ${ADDRESS_HEADER} header arrived, so all visitors share one limit. Check ADDRESS_HEADER.`);
+  }
   if (cookie) return { id: cookie[1], address };
   const id = randomBytes(16).toString('hex');
-  res.setHeader('set-cookie', `${COOKIE}=${id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800${BEHIND_PROXY ? '; Secure' : ''}`);
+  res.setHeader('set-cookie', `${COOKIE}=${id}; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800${ADDRESS_HEADER ? '; Secure' : ''}`);
   return { id, address };
 }
 

@@ -15,12 +15,12 @@ One small container, always on. Testnet only.
 |---|---|
 | `DEPLOYER_SECRET`, `ISSUER_SECRET`, `KEEPER1_SECRET`, `KEEPER2_SECRET`, `DEMO_ISSUER_SECRET`, `DEMO_MASTER_SECRET` | From your local `.env`. Add them as **secrets**, never in a file |
 | `PORT` | Usually set by the host |
-| `TRUST_PROXY` | `1` (already set in the image) |
+| `ADDRESS_HEADER` | The header in which the host names the visitor. The image uses `X-Forwarded-For`. **On Railway, set `X-Real-IP`** |
 | `SHOPS_READY` | How many two-shops runs to keep prepared. Start with `4` |
 
 All six are throwaway testnet keys. They must match the files in `deployments/`.
 
-`TRUST_PROXY=1` means the server believes the last address in `X-Forwarded-For`. Use it only behind the host's own proxy.
+Visitor limits depend on `ADDRESS_HEADER`. If that header does not arrive, all visitors share one limit, and the log says so. In a list of addresses, the last one is used.
 
 ## Start it
 

@@ -12,7 +12,7 @@
     "deploy:build": "node scripts/deploy.mjs --build",
     "build": "tsc --noEmit -p app && vite build app",
     "start": "npm run build && node app/server/server.mjs",
-    "test:logic": "node scripts/test-logic.mjs && node --test scripts/pocket-check.test.mjs",
+    "test:logic": "node scripts/test-logic.mjs && node --test scripts/pocket-check.test.mjs scripts/address.test.mjs",
     "test:e2e": "playwright test -c app/playwright.config.ts",
     "test:contracts": "cd contracts && cargo test --workspace"
   },
