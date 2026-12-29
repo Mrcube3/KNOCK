@@ -182,6 +182,16 @@ Run on 2026-12-28 from a new clone, with new keys and without Rust or the Stella
 
 An earlier version of the setup failed once, when testnet dropped a transaction that offered the minimum fee. The scripts now offer more, and rebuild a transaction once it has expired.
 
+## Checks on GitHub
+
+[Run on 2026-12-29](https://github.com/Mrcube3/KNOCK/actions/runs/52418650462) for commit `fb99294`. All three passed:
+
+- Web: build, logic and pocket-check tests, and the Docker image build
+- Contracts: format, Clippy with warnings as errors, 48 tests
+- Pocket hash: a Linux build gave the same three hashes as `contracts/wasm`
+
+The same day, a new clone of `main` was set up without Rust and with new keys in 304 seconds. All 18 browser tests passed against it.
+
 ## Security checks
 
 - **Secrets:** the twelve throwaway keys in `.env` were compared with all tracked files, the full git history and the built pages: no match.
@@ -192,6 +202,6 @@ An earlier version of the setup failed once, when testnet dropped a transaction 
 
 ## Not verified
 
-- The Docker image and the GitHub checks are `WRITTEN`. They have not run yet.
+- The Docker image builds on GitHub, but it has not been run on a host yet.
 - The Freighter wallet buttons are `WRITTEN`. No test has driven the real extension.
 - No physical phone or tablet has been used. Layout was checked in Chromium at phone widths.

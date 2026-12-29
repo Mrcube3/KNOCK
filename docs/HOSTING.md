@@ -41,4 +41,4 @@ The pages say so. Run `npm run deploy` on your computer, commit the new files in
 
 ## Not tested
 
-The image has not been built on the computer this was written on, because it has no Docker. The automatic checks on GitHub build it.
+The automatic checks on GitHub build this image, but it has not been run on a host yet.

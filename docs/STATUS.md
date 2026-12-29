@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-28. Status words are explained in [`EVIDENCE.md`](EVIDENCE.md).
+Updated 2026-12-29. Status words are explained in [`EVIDENCE.md`](EVIDENCE.md).
 
 | Part | Status |
 |---|---|
@@ -12,7 +12,8 @@ Updated 2026-12-28. Status words are explained in [`EVIDENCE.md`](EVIDENCE.md).
 | Own accounts and limits for each visitor | `WORKS ON TESTNET` |
 | Setup without Rust | `WORKS ON TESTNET` |
 | Warning list entries, test coins, freezing company, test accounts, fake pocket | `SIMULATED`, labelled on screen |
-| Docker image and automatic checks on GitHub | `WRITTEN`, not run yet |
+| Automatic checks on GitHub | [Passed](https://github.com/Mrcube3/KNOCK/actions/runs/52418650462) on 2026-12-29 |
+| Docker image | Builds on GitHub. Not run on a host yet |
 | Public site | Not online |
 | Freighter wallet | `WRITTEN`, not run with the real extension |
 | Physical phone and tablet | Not tested |
