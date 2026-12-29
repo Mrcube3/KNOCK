@@ -71,7 +71,7 @@ Open any hash at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 - Both test coins are ours and have no value. We also play the company that freezes one of them.
 - The **stolen-money list is made up** with our own throwaway test accounts; no real people or real wallet addresses.
 - Throwaway test accounts and the judge page are signed by the local server with throwaway testnet keys; labelled on screen.
-- Freighter wallet path is written and calls the real Freighter API, not exercised end-to-end in automated tests.
+- The Varial wallet (formerly Freighter) path is written and uses Stellar's own `@stellar/varial-sdk`, not exercised end-to-end in automated tests.
 - Not tested on a real phone/iPad yet.
 - KNOCK cannot know money is stolen before someone reports it, cannot stop a freeze, no court or exchange has agreed to accept the proof, two dishonest people can still write a false deal. Green means "not on this list at this time", never safe or clean.
 - If a coin's issuer takes money back and a stranger then pushes money into the same pocket, the contract cannot tell the two apart.

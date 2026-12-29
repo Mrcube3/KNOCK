@@ -193,7 +193,7 @@ Results are in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 **Simulated, and labelled on screen:** the warning list and its keepers, both test coins and the company that freezes one of them, the one-press test accounts, and the fake pocket. All of them are ours.
 
-**Not tested yet:** the real Freighter wallet, and a physical phone or tablet.
+**Not tested yet:** the real Varial wallet (formerly Freighter), and a physical phone or tablet.
 
 **What it cannot do**
 - It cannot know that money is stolen before somebody reports it.

@@ -14,7 +14,7 @@ KNOCK is a testnet demo. It has not been audited. Do not use it with real money.
 - **The three keepers.** Two of them together can flag anyone. If none confirms the list for an hour, accepting and spending stop.
 - **The coin's company.** It can freeze any address, including every pocket of one owner.
 - **The page you opened.** A copy of the whole website could show anything. Check the address in your browser.
-- **The KNOCK server,** for the test accounts, because it signs for them. It never sees a Freighter user's key. Freighter shows the transaction before you approve it.
+- **The KNOCK server,** for the test accounts, because it signs for them. It never sees the key of someone using the Varial wallet (formerly Freighter). Varial shows the transaction before you approve it.
 - **Stellar's public server,** which answers the check.
 
 ## Known limits

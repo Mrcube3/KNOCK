@@ -105,7 +105,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
   async function walletDo(action: string, params: Record<string, unknown>, okText: string): Promise<void> {
     const addr = connectedWallet();
     if (!addr) {
-      last = { scope: 'wallet', result: { ok: false, error: { message: 'Connect your Freighter wallet first (set Freighter to Testnet).' } }, okText };
+      last = { scope: 'wallet', result: { ok: false, error: { message: 'Connect your Varial wallet first (set Varial to Testnet).' } }, okText };
       paint();
       return;
     }
@@ -299,10 +299,10 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
 
     // -------------------------------------------------------- wallet actions
     const walletCard = card(
-      'Pay with Freighter',
-      h('p', null, 'Connect your Freighter wallet. Freighter keeps your key — this page never sees it. Set Freighter to Testnet and hold a little test XLM and test dollars.'),
+      'Pay with Varial (formerly Freighter)',
+      h('p', null, 'Connect your Varial wallet. Varial keeps your key — this page never sees it. Set Varial to Testnet and hold a little test XLM and test dollars.'),
       buyerWalletPanel(cfg, () => paint()),
-      h('p', { class: 'hint' }, 'This build connects Freighter; exchange support is not claimed. Sending test dollars to a contract needs a wallet that can sign Stellar contract calls.'),
+      h('p', { class: 'hint' }, 'This build connects Varial; exchange support is not claimed. Sending test dollars to a contract needs a wallet that can sign Stellar contract calls.'),
       st.state === 'Empty'
         ? [
             h('div', { class: 'row gap wrap' },
@@ -316,12 +316,12 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
               ),
             ),
             !walletAddr
-              ? h('p', { class: 'hint' }, 'Connect Freighter to pay — or use a test account below.')
+              ? h('p', { class: 'hint' }, 'Connect Varial to pay — or use a test account below.')
               : !dealUsable
                 ? h('p', { class: 'hint' }, 'Paying stays off until the full deal text is in the link and matches this pocket.')
                 : st.expired
                   ? h('p', { class: 'hint' }, 'The last day has passed. This pocket no longer takes payments.')
-                  : h('p', { class: 'hint' }, 'One approval in Freighter: this deal fingerprint, the exact price, one payment per pocket.'),
+                  : h('p', { class: 'hint' }, 'One approval in Varial: this deal fingerprint, the exact price, one payment per pocket.'),
           ]
         : null,
       st.state === 'Waiting'
@@ -337,7 +337,7 @@ export async function renderBuyer(root: HTMLElement, route: Route, cfg: Config):
               ),
             ),
             !walletAddr
-              ? h('p', { class: 'hint' }, 'Connect Freighter as the buyer (or the owner) to take the waiting money back — or use a test account below.')
+              ? h('p', { class: 'hint' }, 'Connect Varial as the buyer (or the owner) to take the waiting money back — or use a test account below.')
               : walletAddr !== st.buyer && walletAddr !== st.owner
                 ? h('p', { class: 'hint' }, 'This wallet is neither the buyer nor the owner of this pocket, so it cannot take the money back.')
                 : h('p', { class: 'hint' }, 'Until the owner accepts, the buyer or the owner can send the waiting money back. Nothing was accepted, so no note is written.'),

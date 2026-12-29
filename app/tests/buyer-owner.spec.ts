@@ -13,7 +13,7 @@ test.describe('Buyer and owner finish a deal using only the pages (Stellar testn
     await expect(
       page.locator('.callout-title').filter({ hasText: 'The deal text matches the fingerprint in the pocket contract' }),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Connect Freighter wallet' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Connect Varial wallet (formerly Freighter)' })).toBeVisible();
 
     await payAsTestBuyer(page, links.buyerUrl, 'buyer1');
     await expect(page.locator('.callout-title').filter({ hasText: 'Money is waiting at the door' })).toBeVisible();

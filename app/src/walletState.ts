@@ -1,11 +1,11 @@
-// Shared Freighter connection state for the browser session + a small wallet
+// Shared Varial connection state for the browser session + a small wallet
 // panel (connect, balances, test XLM, test dollar trustline and mint).
 import type { Config } from './api';
 import { getBalance } from './api';
-import { connectFreighter, freighterFound, forgetFreighterAddress, fundWithXlm, getTestDollars, rememberedFreighterAddress } from './wallet';
+import { connectVarial, varialFound, forgetVarialAddress, fundWithXlm, getTestDollars, rememberedVarialAddress } from './wallet';
 import { callout, fmtDollars, h, setBusy } from './ui';
 
-let current: string | null = rememberedFreighterAddress() || null;
+let current: string | null = rememberedVarialAddress() || null;
 const listeners = new Set<(addr: string | null) => void>();
 
 export function connectedWallet(): string | null {
@@ -16,12 +16,12 @@ function setCurrent(addr: string | null): void {
   current = addr;
   if (addr) {
     try {
-      sessionStorage.setItem('knock.v1.freighterAddress', JSON.stringify(addr));
+      sessionStorage.setItem('knock.v1.varialAddress', JSON.stringify(addr));
     } catch {
       // ignore
     }
   } else {
-    forgetFreighterAddress();
+    forgetVarialAddress();
   }
   for (const fn of listeners) fn(addr);
 }
@@ -31,17 +31,17 @@ export function onWalletChange(fn: (addr: string | null) => void): () => void {
   return () => listeners.delete(fn);
 }
 
-/** Says so before anyone tries, when this browser cannot run Freighter. */
-function missingFreighter(): HTMLElement {
-  const box = h('div', { 'data-testid': 'freighter-missing' });
+/** Says so before anyone tries, when this browser cannot run Varial. */
+function missingVarial(): HTMLElement {
+  const box = h('div', { 'data-testid': 'varial-missing' });
   if (!current) {
-    void freighterFound().then((found) => {
+    void varialFound().then((found) => {
       if (found) return;
       box.replaceChildren(
         callout(
           'amber',
-          'Freighter was not found in this browser',
-          h('p', null, 'Using your own wallet needs a computer browser with the Freighter extension. On a phone, use a test account, or open this link on a computer.'),
+          'Varial (formerly Freighter) was not found in this browser',
+          h('p', null, 'Using your own wallet needs a computer browser with the Varial extension. On a phone, use a test account, or open this link on a computer.'),
         ),
       );
     });
@@ -50,7 +50,7 @@ function missingFreighter(): HTMLElement {
 }
 
 /**
- * Freighter connect/disconnect button. Never asks for a secret: Freighter
+ * Varial connect/disconnect button. Never asks for a secret: Varial
  * keeps the key and only returns signed transactions.
  */
 export function walletBar(): HTMLElement {
@@ -62,7 +62,7 @@ export function walletBar(): HTMLElement {
     msg.textContent = '';
     if (current) {
       wrap.append(
-        h('span', { class: 'badge badge-blue' }, 'Freighter connected'),
+        h('span', { class: 'badge badge-blue' }, 'Varial connected'),
         h('code', { class: 'wrap' }, current),
         h(
           'button',
@@ -78,18 +78,18 @@ export function walletBar(): HTMLElement {
         ),
       );
     } else {
-      const btn = h('button', { type: 'button', class: 'btn btn-small' }, 'Connect Freighter wallet');
+      const btn = h('button', { type: 'button', class: 'btn btn-small' }, 'Connect Varial wallet (formerly Freighter)');
       btn.addEventListener('click', async () => {
-        setBusy(btn, true, 'Check Freighter…');
+        setBusy(btn, true, 'Check Varial…');
         msg.className = 'status-line status-gray';
-        msg.textContent = 'Approve the connection in Freighter (Testnet).';
+        msg.textContent = 'Approve the connection in Varial (Testnet).';
         try {
-          const addr = await connectFreighter();
+          const addr = await connectVarial();
           setCurrent(addr);
           paint();
         } catch (e: any) {
           msg.className = 'status-line status-red';
-          msg.textContent = e?.message || 'Could not connect Freighter. Is the extension installed and unlocked?';
+          msg.textContent = e?.message || 'Could not connect Varial. Is the extension installed and unlocked?';
           setBusy(btn, false);
         }
       });
@@ -97,7 +97,7 @@ export function walletBar(): HTMLElement {
     }
   }
   paint();
-  return h('div', null, wrap, msg, missingFreighter());
+  return h('div', null, wrap, msg, missingVarial());
 }
 
 /**
@@ -149,9 +149,9 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
           b.hasTrustline ? 'Get 1,000 more test dollars' : 'Add trustline + get 1,000 test dollars',
         );
         dollarBtn.addEventListener('click', async () => {
-          setBusy(dollarBtn, true, b.hasTrustline ? 'Minting test dollars…' : 'Approve trustline in Freighter…');
+          setBusy(dollarBtn, true, b.hasTrustline ? 'Minting test dollars…' : 'Approve trustline in Varial…');
           msg.className = 'status-line status-gray';
-          msg.textContent = b.hasTrustline ? '' : 'Freighter will ask you to sign the trustline transaction.';
+          msg.textContent = b.hasTrustline ? '' : 'Varial will ask you to sign the trustline transaction.';
           try {
             const r = await getTestDollars(addr, cfg);
             if (r.ok) {
@@ -180,7 +180,7 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
     const top = h('div', { class: 'row gap wrap between' });
     if (current) {
       top.append(
-        h('div', { class: 'row gap wrap' }, h('span', { class: 'badge badge-blue' }, 'Freighter connected'), h('code', { class: 'wrap' }, current)),
+        h('div', { class: 'row gap wrap' }, h('span', { class: 'badge badge-blue' }, 'Varial connected'), h('code', { class: 'wrap' }, current)),
         h(
           'button',
           {
@@ -196,25 +196,25 @@ export function buyerWalletPanel(cfg: Config, onChange?: (addr: string | null) =
         ),
       );
     } else {
-      const btn = h('button', { type: 'button', class: 'btn btn-small' }, 'Connect Freighter wallet');
+      const btn = h('button', { type: 'button', class: 'btn btn-small' }, 'Connect Varial wallet (formerly Freighter)');
       btn.addEventListener('click', async () => {
-        setBusy(btn, true, 'Check Freighter…');
+        setBusy(btn, true, 'Check Varial…');
         msg.className = 'status-line status-gray';
-        msg.textContent = 'Approve the connection in Freighter (Testnet).';
+        msg.textContent = 'Approve the connection in Varial (Testnet).';
         try {
-          const addr = await connectFreighter();
+          const addr = await connectVarial();
           setCurrent(addr);
           onChange?.(addr);
           paint();
         } catch (e: any) {
           msg.className = 'status-line status-red';
-          msg.textContent = e?.message || 'Could not connect Freighter. Is the extension installed and unlocked?';
+          msg.textContent = e?.message || 'Could not connect Varial. Is the extension installed and unlocked?';
           setBusy(btn, false);
         }
       });
       top.append(btn);
     }
-    wrap.append(top, msg, missingFreighter(), h('div', { class: 'wallet-balances' }));
+    wrap.append(top, msg, missingVarial(), h('div', { class: 'wallet-balances' }));
     void paintBalances();
   }
 

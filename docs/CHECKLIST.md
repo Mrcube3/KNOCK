@@ -12,15 +12,15 @@ Start: `npm start` on the computer. For a phone on the same trusted Wi-Fi, `HOST
 | 2 | Turn the phone sideways, scroll every page | Nothing cut off | |
 | 3 | Send yourself a buyer link on WhatsApp and open it, Android | The deal text shows and matches | |
 | 4 | The same on iPhone | The deal text shows and matches | |
-| 5 | On that page, look at the Freighter part | It should tell you to use a computer. Freighter is a browser extension | |
+| 5 | On that page, look at the Varial part | It should tell you to open the link on a computer | |
 | 6 | Pay as a test buyer from the phone | Money waits at the door | |
 
-## B. Freighter on a computer, set to Testnet
+## B. Varial (formerly Freighter) on a computer, set to Testnet
 
 | # | Do this | Should happen | Browser, date, result |
 |---|---|---|---|
-| 1 | New deal, owner: my Freighter wallet | One approval, three links | |
-| 2 | Buyer page with a second Freighter account: get test XLM, get test dollars, pay | Money waits | |
+| 1 | New deal, owner: my Varial wallet | One approval, three links | |
+| 2 | Buyer page with a second Varial account: get test XLM, get test dollars, pay | Money waits | |
 | 3 | Take the money back | It returns, no note | |
 | 4 | New deal, pay again, then accept as the owner | Green, dated note | |
 | 5 | Another deal: refuse | Money returns, no note | |
@@ -31,7 +31,7 @@ Start: `npm start` on the computer. For a phone on the same trusted Wi-Fi, `HOST
 
 | # | Do this | Should happen | Result |
 |---|---|---|---|
-| 1 | Set Freighter to the main network, then pay | A clear message, nothing sent | |
-| 2 | Press **Reject** in Freighter | A clear message, nothing sent | |
+| 1 | Set Varial to the main network, then pay | A clear message, nothing sent | |
+| 2 | Press **Reject** in Varial | A clear message, nothing sent | |
 | 3 | Pay from an account without test dollars | A clear message, nothing sent | |
 | 4 | Pay with less than the price | A clear message, nothing sent | |

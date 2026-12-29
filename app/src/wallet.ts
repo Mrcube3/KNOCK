@@ -1,11 +1,11 @@
-// Wallet connection (Freighter, testnet) and clearly-labelled throwaway test
+// Wallet connection (Varial, testnet) and clearly-labelled throwaway test
 // account actions signed by the KNOCK server.
-import { getNetworkDetails, isConnected, requestAccess, signTransaction } from '@stellar/freighter-api';
+import { getNetworkDetails, isConnected, requestAccess, signTransaction } from '@stellar/varial-sdk';
 import type { ActionResult, Config } from './api';
 import { apiPost, prepareTx, submitTx, loadSession, saveSession } from './api';
 
-/** Is Freighter available in this browser at all? Most phone browsers cannot run it. */
-export async function freighterFound(): Promise<boolean> {
+/** Is Varial available in this browser at all? Most phone browsers cannot run it. */
+export async function varialFound(): Promise<boolean> {
   try {
     return Boolean((await isConnected()).isConnected);
   } catch {
@@ -13,30 +13,30 @@ export async function freighterFound(): Promise<boolean> {
   }
 }
 
-export async function connectFreighter(): Promise<string> {
+export async function connectVarial(): Promise<string> {
   const res: any = await requestAccess();
-  if (res && res.error) throw new Error(res.error.message || 'Freighter refused the connection');
-  if (!res || !res.address) throw new Error('Freighter did not return an address. Is the extension installed and unlocked?');
-  saveSession('freighterAddress', res.address);
+  if (res && res.error) throw new Error(res.error.message || 'Varial refused the connection');
+  if (!res || !res.address) throw new Error('Varial did not return an address. Is the extension installed and unlocked?');
+  saveSession('varialAddress', res.address);
   return res.address as string;
 }
 
-export function rememberedFreighterAddress(): string | null {
-  return loadSession<string>('freighterAddress');
+export function rememberedVarialAddress(): string | null {
+  return loadSession<string>('varialAddress');
 }
 
-export function forgetFreighterAddress(): void {
-  saveSession('freighterAddress', '');
+export function forgetVarialAddress(): void {
+  saveSession('varialAddress', '');
 }
 
-export async function signWithFreighter(xdr: string, address: string, networkPassphrase: string): Promise<string> {
+export async function signWithVarial(xdr: string, address: string, networkPassphrase: string): Promise<string> {
   const network = await getNetworkDetails();
   if (network.networkPassphrase && network.networkPassphrase !== networkPassphrase) {
-    throw new Error('Freighter is on another network. Switch it to Testnet, then try again. Nothing was sent.');
+    throw new Error('Varial is on another network. Switch it to Testnet, then try again. Nothing was sent.');
   }
   const res: any = await signTransaction(xdr, { address, networkPassphrase });
-  if (res && res.error) throw new Error(res.error.message || 'Freighter refused to sign');
-  if (!res || !res.signedTxXdr) throw new Error('Freighter returned no signed transaction');
+  if (res && res.error) throw new Error(res.error.message || 'Varial refused to sign');
+  if (!res || !res.signedTxXdr) throw new Error('Varial returned no signed transaction');
   return res.signedTxXdr as string;
 }
 
@@ -61,7 +61,7 @@ export async function walletAction(
   if (!prep.xdr) return { ok: false, sent: false, error: { message: 'server did not return a transaction' } };
   let signed: string;
   try {
-    signed = await signWithFreighter(prep.xdr, address, networkPassphrase);
+    signed = await signWithVarial(prep.xdr, address, networkPassphrase);
   } catch (e: any) {
     return { ok: false, sent: false, error: { message: e.message || 'signing was refused' } };
   }
@@ -89,7 +89,7 @@ export async function getTestDollars(address: string, cfg: Config): Promise<Acti
     if (!prep.xdr) return { ok: false, error: { message: 'server did not return a trustline transaction' } };
     let signed: string;
     try {
-      signed = await signWithFreighter(prep.xdr, address, cfg.networkPassphrase);
+      signed = await signWithVarial(prep.xdr, address, cfg.networkPassphrase);
     } catch (e: any) {
       return { ok: false, error: { message: e.message || 'trustline signing was refused' } };
     }

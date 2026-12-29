@@ -15,7 +15,7 @@
 - Scanning old blocks for pushes that happened before a page opened.
 - Multi-language UI.
 - Caching pocket reads in the server so pages load faster on slow testnet RPC.
-- Support for wallets other than Freighter in the browser.
+- Support for wallets other than Varial in the browser.
 - A receipt/proof export as a file or PDF.
 
 ## Looked at and left out

@@ -1,4 +1,4 @@
-// The Freighter path. The server prepares transactions and passes signed ones
+// The visitor's own wallet (Varial). The server prepares transactions and passes signed ones
 // on. It never holds the visitor's key.
 import { Contract, Operation, TransactionBuilder, rpc, scValToNative } from '@stellar/stellar-sdk';
 import { C, FACTORY, HttpError, needAccount, needAddress, needDeal, needPositiveInt, server, dollars } from './context.mjs';

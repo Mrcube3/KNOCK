@@ -15,7 +15,7 @@ Updated 2026-12-29. Status words are explained in [`EVIDENCE.md`](EVIDENCE.md).
 | Automatic checks on GitHub | [Passed](https://github.com/Mrcube3/KNOCK/actions/runs/52418650462) on 2026-12-29 |
 | Docker image | Builds on GitHub. Not run on a host yet |
 | Public site | Not online |
-| Freighter wallet | `WRITTEN`, not run with the real extension |
+| Varial wallet (formerly Freighter) | `WRITTEN`, not run with the real extension |
 | Physical phone and tablet | Not tested |
 
 Known limits are in the [README](../README.md) and [`SECURITY.md`](../SECURITY.md). The checks a person must do are in [`CHECKLIST.md`](CHECKLIST.md).

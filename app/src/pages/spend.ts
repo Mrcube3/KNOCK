@@ -133,7 +133,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
       } else {
         const w = connectedWallet();
         if (!w) {
-          last = { result: { ok: false, error: { message: 'Connect the owner Freighter wallet first (set it to Testnet), or choose the test owner account.' } }, okText: '' };
+          last = { result: { ok: false, error: { message: 'Connect the owner Varial wallet first (set it to Testnet), or choose the test owner account.' } }, okText: '' };
           paint();
           return;
         }
@@ -221,7 +221,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
               void load();
             },
           }),
-          h('span', null, h('strong', null, 'My Freighter wallet'), ' — you sign in Freighter (set it to Testnet)'),
+          h('span', null, h('strong', null, 'My Varial wallet (formerly Freighter)'), ' — you sign in Varial (set it to Testnet)'),
         ),
       ),
       mode === 'wallet' ? walletBar() : testAccountNote(cfg, 'The test owner account is signed by the KNOCK server. Use it to try spending in one press.'),
@@ -248,7 +248,7 @@ export async function renderSpend(root: HTMLElement, route: Route, cfg: Config):
     if (!selectedRead || !selected) {
       let empty: HTMLElement;
       if (mode === 'wallet' && !connectedWallet()) {
-        empty = card(null, callout('amber', 'Connect Freighter to choose a pocket', h('p', null, 'Connect the owner wallet above (set Freighter to Testnet), or switch to the test owner account.')));
+        empty = card(null, callout('amber', 'Connect Varial to choose a pocket', h('p', null, 'Connect the owner wallet above (set Varial to Testnet), or switch to the test owner account.')));
       } else if (directPocket) {
         empty = card(null, callout('red', 'This pocket could not be read', h('p', null, 'Check the address in the link.')));
       } else {

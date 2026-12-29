@@ -198,7 +198,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
               void load();
             },
           }),
-          h('span', null, h('strong', null, 'My Freighter wallet'), ' — you sign in Freighter'),
+          h('span', null, h('strong', null, 'My Varial wallet (formerly Freighter)'), ' — you sign in Varial'),
         ),
         h(
           'label',
@@ -290,7 +290,7 @@ export async function renderPockets(root: HTMLElement, _route: Route, cfg: Confi
       body = [
         card(
           null,
-          callout('amber', 'Connect Freighter to see your pockets', h('p', null, 'Connect the owner wallet above (set Freighter to Testnet), or switch to the test owner.')),
+          callout('amber', 'Connect Varial to see your pockets', h('p', null, 'Connect the owner wallet above (set Varial to Testnet), or switch to the test owner.')),
         ),
       ];
     } else if (loadErr) {

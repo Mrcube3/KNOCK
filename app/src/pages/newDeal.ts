@@ -107,13 +107,13 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
     'select',
     { id: 'owner-source', 'data-testid': 'owner-source' },
     h('option', { value: 'test' }, 'Test owner account (server signs)'),
-    h('option', { value: 'wallet' }, 'My Freighter wallet (I sign)'),
+    h('option', { value: 'wallet' }, 'My Varial wallet, formerly Freighter (I sign)'),
   );
   const createBtn = h('button', { type: 'button', class: 'btn btn-primary', 'data-testid': 'create-deal' }, 'Create pocket and links');
 
   function paintSource(): void {
     if (sourceSelect.value === 'wallet') {
-      sourceHint.replaceChildren('Your connected Freighter address becomes the owner. Freighter must be on Testnet.');
+      sourceHint.replaceChildren('Your connected Varial address becomes the owner. Varial must be on Testnet.');
       mount(walletHolder, walletBar());
     } else {
       sourceHint.replaceChildren(
@@ -194,7 +194,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
     const deal: Deal = { what, price: price.toString(), coin: cfg.testDollar.contract, lastDay, secret };
     const fingerprint = dealFingerprintHex(deal);
 
-    setBusy(createBtn, true, sourceSelect.value === 'wallet' ? 'Approve in Freighter…' : 'Opening the pocket…');
+    setBusy(createBtn, true, sourceSelect.value === 'wallet' ? 'Approve in Varial…' : 'Opening the pocket…');
     lastResult = null;
     showResult();
     try {
@@ -202,7 +202,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       if (sourceSelect.value === 'wallet') {
         const addr = connectedWallet();
         if (!addr) {
-          lastResult = { result: { ok: false, error: { message: 'Connect your Freighter wallet first (set it to Testnet), or choose the test owner account.' } }, okText: '' };
+          lastResult = { result: { ok: false, error: { message: 'Connect your Varial wallet first (set it to Testnet), or choose the test owner account.' } }, okText: '' };
           return;
         }
         result = await walletAction(
@@ -272,7 +272,7 @@ export async function renderNewDeal(root: HTMLElement, _route: Route, cfg: Confi
       'p',
       { class: 'hint' },
       'Who can pay: ',
-      'a wallet that signs Stellar contract calls — this build connects Freighter. Exchange support is not claimed. Buyers need a little test XLM and test dollars.',
+      'a wallet that signs Stellar contract calls — this build connects Varial. Exchange support is not claimed. Buyers need a little test XLM and test dollars.',
     ),
     resultArea,
   );

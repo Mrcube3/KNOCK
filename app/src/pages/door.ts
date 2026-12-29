@@ -140,9 +140,9 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
       } else {
         const w = connectedWallet();
         if (!w) {
-          last = { result: { ok: false, error: { message: 'Connect your Freighter wallet first (set it to Testnet), or choose the test owner account.' } }, okText };
+          last = { result: { ok: false, error: { message: 'Connect your Varial wallet first (set it to Testnet), or choose the test owner account.' } }, okText };
         } else if (w !== data.status.owner) {
-          last = { result: { ok: false, error: { message: 'The connected Freighter wallet is not the owner of this pocket. Connect the owner wallet or choose the test owner account.' } }, okText };
+          last = { result: { ok: false, error: { message: 'The connected Varial wallet is not the owner of this pocket. Connect the owner wallet or choose the test owner account.' } }, okText };
         } else {
           const r = await walletAction(action, { pocket, ...params }, w, cfg.networkPassphrase);
           last = { result: r, okText };
@@ -357,7 +357,7 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
               paint();
             },
           }),
-          h('span', null, h('strong', null, 'My Freighter wallet'), ' — you sign in Freighter (set it to Testnet)'),
+          h('span', null, h('strong', null, 'My Varial wallet (formerly Freighter)'), ' — you sign in Varial (set it to Testnet)'),
         ),
       ),
       sourceMode === 'wallet'
@@ -366,8 +366,8 @@ export async function renderDoor(root: HTMLElement, route: Route, cfg: Config): 
             walletAddr && !walletIsOwner
               ? callout('red', 'This wallet is not the owner', h('p', null, `The connected wallet is ${walletAddr}. The owner of this pocket is ${st.owner}. Owner actions below will not go through until the owner wallet is connected, or choose the test owner account.`))
               : !walletAddr
-                ? h('p', { class: 'hint' }, 'Connect the owner’s Freighter wallet to unlock owner actions.')
-                : h('p', { class: 'hint' }, 'This is the owner wallet. Freighter asks you to approve each owner action.'),
+                ? h('p', { class: 'hint' }, 'Connect the owner’s Varial wallet to unlock owner actions.')
+                : h('p', { class: 'hint' }, 'This is the owner wallet. Varial asks you to approve each owner action.'),
           ]
         : [
             testAccountNote(cfg, 'Your test owner is signed by the KNOCK server for demos. Never send real money to it.'),

@@ -21,7 +21,7 @@ Status words used in these documents:
 | Stellar testnet | protocol 30 |
 | Node.js | 26.15.1 |
 | `@stellar/stellar-sdk` | 17.5.0 |
-| `@stellar/freighter-api` | 6.0.2 |
+| `@stellar/varial-sdk` | 7.0.0 |
 | TypeScript / Vite / Playwright | 7.1.2 / 8.4.6 / 1.66.1 |
 
 `npm audit` reported 0 vulnerabilities on 2026-12-28. `axios` and `semver` are pinned to patched versions through `overrides` in `package.json`.
@@ -204,5 +204,5 @@ The same day, a new clone of `main` was set up without Rust and with new keys in
 ## Not verified
 
 - The Docker image builds on GitHub, but it has not been run on a host yet.
-- The Freighter wallet buttons are `WRITTEN`. No test has driven the real extension.
+- The Varial wallet buttons are `WRITTEN`. No test has driven the real extension.
 - No physical phone or tablet has been used. Layout was checked in Chromium at phone widths.
